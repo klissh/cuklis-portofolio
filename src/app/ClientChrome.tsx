@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import IntroLoader from '@/components/IntroLoader';
 
 const navItems = [
   { id: 'home', label: 'Home', href: '/#home' },
@@ -96,6 +97,8 @@ function PublicChrome({
 
   return (
     <div className="bg-[#06080a] text-zinc-100 min-h-screen flex flex-col">
+      <IntroLoader />
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-cyan-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-zinc-950 focus:outline-none focus:ring-2 focus:ring-cyan-200"
