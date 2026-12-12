@@ -6,6 +6,7 @@ import ModalForm from "@/components/ModalForm";
 import SearchBar from "@/components/admin/SearchBar";
 import Pagination from "@/components/admin/Pagination";
 import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
+import ImageUploadPreview from "@/components/admin/ImageUploadPreview";
 import { isSafeHttpUrl } from "@/utils/urlValidation";
 import {
   ADMIN_PAGE_SIZE,
@@ -18,11 +19,16 @@ interface CertificatesTabProps {
   notify: NotifyFn;
 }
 
+const INPUT_CLS = "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20";
+const LABEL_CLS = "block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5";
+const FILE_CLS = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20";
+
 export default function CertificatesTab({ notify }: CertificatesTabProps) {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [certificateForm, setCertificateForm] = useState<Partial<Certificate>>({});
   const [editCertificateId, setEditCertificateId] = useState<number | null>(null);
   const [certificateLoading, setCertificateLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [certificateSearch, setCertificateSearch] = useState("");
   const [certificatePage, setCertificatePage] = useState(1);
   const [certificateImageFile, setCertificateImageFile] = useState<File | null>(null);
@@ -58,37 +64,55 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
     setCertificateForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const resetForm = () => {
+    if (isSubmitting) return;
+    setShowCertificateForm(false);
+    setEditCertificateId(null);
+    setCertificateForm({});
+    setCertificateImageFile(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
-    const trimmedLink = typeof certificateForm.link === "string" ? certificateForm.link.trim() : "";
+    const trimmedLink =
+      typeof certificateForm.link === "string"
+        ? certificateForm.link.trim()
+        : "";
     if (trimmedLink && !isSafeHttpUrl(trimmedLink)) {
       notify("Certificate Link harus berupa URL http(s) yang valid.", "error");
       return;
     }
 
-    let imageUrl = certificateForm.image || "";
-
-    if (certificateImageFile) {
-      try {
-        imageUrl = await uploadAdminFile(certificateImageFile, "certificate-images");
-      } catch (err) {
-        notify(
-          err instanceof Error
-            ? err.message
-            : "Gagal mengupload gambar certificate!",
-          "error"
-        );
-        return;
-      }
-    }
-
-    const payload = { ...certificateForm, image: imageUrl, link: trimmedLink };
-
+    setIsSubmitting(true);
     try {
-      const isEdit = certificateFormMode === "edit" && editCertificateId !== null;
+      let imageUrl = certificateForm.image || "";
+
+      if (certificateImageFile) {
+        try {
+          imageUrl = await uploadAdminFile(
+            certificateImageFile,
+            "certificate-images"
+          );
+        } catch (err) {
+          notify(
+            err instanceof Error
+              ? err.message
+              : "Gagal mengupload gambar certificate!",
+            "error"
+          );
+          return;
+        }
+      }
+
+      const payload = { ...certificateForm, image: imageUrl, link: trimmedLink };
+      const isEdit =
+        certificateFormMode === "edit" && editCertificateId !== null;
       const res = await fetch(
-        isEdit ? `/api/certificates/${editCertificateId}` : "/api/certificates",
+        isEdit
+          ? `/api/certificates/${editCertificateId}`
+          : "/api/certificates",
         {
           method: isEdit ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
@@ -115,6 +139,8 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
       fetchCertificates();
     } catch {
       notify("Terjadi kesalahan saat menyimpan certificate!", "error");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -129,7 +155,7 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
         notify(errData?.error || "Gagal menghapus certificate!", "error");
         return;
       }
-      notify("Certificate berhasil dihapus!", "error");
+      notify("Certificate berhasil dihapus!", "success");
       setShowDeleteModal(false);
       setCertificateIdToDelete(null);
       fetchCertificates();
@@ -165,12 +191,19 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
 
   return (
     <section>
-      <div className="bg-white rounded-2xl shadow-xl p-6 border border-blue-200">
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-          <h3 className="font-bold text-blue-800 text-lg">Daftar Certificate</h3>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+          <div>
+            <h2 className="font-bold text-slate-900 text-base sm:text-lg">
+              Daftar Certificate
+            </h2>
+            <p className="text-xs text-slate-500">
+              Total {certificates.length} sertifikasi tersimpan
+            </p>
+          </div>
           <button
             type="button"
-            className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-bold flex items-center gap-2"
+            className="min-h-[40px] rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 text-sm font-semibold transition-colors"
             onClick={() => {
               setShowCertificateForm(true);
               setCertificateFormMode("add");
@@ -183,7 +216,7 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
           </button>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-5">
           <SearchBar
             value={certificateSearch}
             onChange={(v) => {
@@ -195,69 +228,68 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
         </div>
 
         {certificateLoading ? (
-          <div className="py-8 text-center text-blue-700 font-semibold">Loading...</div>
+          <div className="py-10 text-center text-sm font-medium text-slate-500">
+            Memuat daftar certificate...
+          </div>
         ) : filteredCertificates.length === 0 ? (
-          <div className="py-8 text-center text-gray-400 font-semibold">
+          <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
             {certificateSearch
               ? "Tidak ada certificate yang cocok dengan pencarian."
               : "Belum ada certificate."}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-base border border-blue-200 rounded-lg overflow-hidden">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-sm text-left">
               <thead>
-                <tr className="bg-blue-200 text-blue-900 font-bold">
-                  <th className="p-3 px-6 text-left min-w-[200px]">Title</th>
-                  <th className="p-3 px-4 text-center w-32">Link</th>
-                  <th className="p-3 px-4 text-center w-28">Image</th>
-                  <th className="p-3 px-4 text-center w-36">Action</th>
+                <tr className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                  <th className="py-3 px-4 min-w-[220px]">Title & Issuer</th>
+                  <th className="py-3 px-4 text-center w-28">Link</th>
+                  <th className="py-3 px-4 text-center w-24">Image</th>
+                  <th className="py-3 px-4 text-center w-36">Action</th>
                 </tr>
               </thead>
-              <tbody>
-                {paginatedCertificates.map((c, i) => (
+              <tbody className="divide-y divide-slate-100">
+                {paginatedCertificates.map((c) => (
                   <tr
                     key={c.id}
-                    className={
-                      (i % 2 === 0 ? "bg-white" : "bg-blue-50") +
-                      " border-b border-blue-200 hover:bg-blue-100 transition"
-                    }
+                    className="bg-white hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="p-3 px-6 font-semibold text-blue-900 align-middle">
+                    <td className="py-3.5 px-4 font-semibold text-slate-900 align-middle">
                       <div>{c.title}</div>
                       {(c.issuer || c.issued_year || c.credential_id) && (
-                        <div className="mt-1 text-xs font-normal text-gray-600">
+                        <div className="mt-1 text-xs font-normal text-slate-500">
                           {[c.issuer, c.issued_year].filter(Boolean).join(" · ")}
                           {c.credential_id ? ` — ID: ${c.credential_id}` : ""}
                         </div>
                       )}
                     </td>
-                    <td className="p-3 px-4 text-center align-middle">
+                    <td className="py-3.5 px-4 text-center align-middle">
                       {c.link && (
                         <a
                           href={c.link}
-                          className="text-cyan-700 underline"
+                          className="text-xs font-semibold text-cyan-700 hover:text-cyan-800 underline"
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          Visit
+                          Verify ↗
                         </a>
                       )}
                     </td>
-                    <td className="p-3 px-4 text-center align-middle">
+                    <td className="py-3.5 px-4 text-center align-middle">
                       {c.image && (
                         // eslint-disable-next-line @next/next/no-img-element -- Admin preview supports arbitrary external image URLs outside next.config.ts remotePatterns
                         <img
                           src={c.image}
-                          alt="Certificate"
-                          className="w-12 h-12 object-cover rounded border border-blue-200 mx-auto"
+                          alt={c.title || "Certificate"}
+                          className="w-14 h-10 object-cover rounded-lg border border-slate-200 mx-auto bg-slate-100"
                         />
                       )}
                     </td>
-                    <td className="p-3 px-4 text-center align-middle">
-                      <div className="flex items-center justify-center space-x-2">
+                    <td className="py-3.5 px-4 text-center align-middle">
+                      <div className="flex items-center justify-center gap-1.5">
                         <button
                           type="button"
-                          className="flex items-center bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded-lg font-semibold text-sm gap-1"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-1.5 text-xs font-semibold transition-colors"
                           onClick={() => {
                             setShowCertificateForm(true);
                             setCertificateFormMode("edit");
@@ -274,19 +306,19 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
                           }}
                           title="Edit"
                         >
-                          <MdEdit size={18} />
+                          <MdEdit size={14} />
                           <span>Edit</span>
                         </button>
                         <button
                           type="button"
-                          className="flex items-center bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg font-semibold text-sm gap-1"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1.5 text-xs font-semibold transition-colors"
                           onClick={() => {
                             setShowDeleteModal(true);
                             setCertificateIdToDelete(c.id);
                           }}
-                          title="Delete"
+                          title="Hapus"
                         >
-                          <MdDelete size={18} />
+                          <MdDelete size={14} />
                           <span>Hapus</span>
                         </button>
                       </div>
@@ -312,72 +344,61 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
                 ? "Tambah Certificate"
                 : "Edit Certificate"
             }
-            onClose={() => {
-              setShowCertificateForm(false);
-              setEditCertificateId(null);
-              setCertificateForm({});
-              setCertificateImageFile(null);
-            }}
+            onClose={resetForm}
           >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">Title</label>
+                <label className={LABEL_CLS}>Title</label>
                 <input
                   type="text"
                   name="title"
-                  placeholder="Title"
+                  placeholder="Certificate title"
                   value={certificateForm.title || ""}
                   onChange={handleFieldChange}
                   required
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-blue-900 font-bold mb-1 block">
-                    Issuer (Opsional)
-                  </label>
+                  <label className={LABEL_CLS}>Issuer (Opsional)</label>
                   <input
                     type="text"
                     name="issuer"
                     placeholder="e.g. Google, Dicoding, Coursera"
                     value={certificateForm.issuer || ""}
                     onChange={handleFieldChange}
-                    className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                    className={INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="text-blue-900 font-bold mb-1 block">
-                    Issued Year (Opsional)
-                  </label>
+                  <label className={LABEL_CLS}>Issued Year (Opsional)</label>
                   <input
                     type="text"
                     name="issued_year"
                     placeholder="e.g. 2026"
                     value={certificateForm.issued_year || ""}
                     onChange={handleFieldChange}
-                    className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                    className={INPUT_CLS}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">
-                  Credential ID (Opsional)
-                </label>
+                <label className={LABEL_CLS}>Credential ID (Opsional)</label>
                 <input
                   type="text"
                   name="credential_id"
                   placeholder="e.g. GGL-2026-XYZ"
                   value={certificateForm.credential_id || ""}
                   onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">Image</label>
+                <label className={LABEL_CLS}>Certificate Image</label>
                 <input
                   type="file"
                   accept="image/*"
@@ -386,40 +407,48 @@ export default function CertificatesTab({ notify }: CertificatesTabProps) {
                       setCertificateImageFile(e.target.files[0]);
                     }
                   }}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={FILE_CLS}
+                />
+                <ImageUploadPreview
+                  file={certificateImageFile}
+                  currentUrl={certificateForm.image}
+                  alt="Certificate preview"
+                  fit="cover"
+                  onClearFile={() => setCertificateImageFile(null)}
                 />
               </div>
+
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">
-                  Certificate Link
-                </label>
+                <label className={LABEL_CLS}>Certificate Verification Link</label>
                 <input
                   type="url"
                   name="link"
                   placeholder="https://..."
                   value={certificateForm.link || ""}
                   onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={INPUT_CLS}
                 />
               </div>
-              <div className="flex gap-2 mt-2">
-                <button
-                  type="submit"
-                  className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-bold text-lg shadow"
-                >
-                  {certificateFormMode === "edit" ? "Update" : "Add"} Certificate
-                </button>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
                 <button
                   type="button"
-                  className="bg-gray-400 hover:bg-gray-500 text-white px-6 py-3 rounded-lg font-bold text-lg shadow"
-                  onClick={() => {
-                    setShowCertificateForm(false);
-                    setEditCertificateId(null);
-                    setCertificateForm({});
-                    setCertificateImageFile(null);
-                  }}
+                  disabled={isSubmitting}
+                  onClick={resetForm}
+                  className="min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors"
                 >
                   Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed px-5 py-2 text-sm font-semibold text-white transition-colors"
+                >
+                  {isSubmitting
+                    ? "Saving..."
+                    : certificateFormMode === "edit"
+                      ? "Update Certificate"
+                      : "Add Certificate"}
                 </button>
               </div>
             </form>

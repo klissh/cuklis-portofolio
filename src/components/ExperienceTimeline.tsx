@@ -83,12 +83,12 @@ const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ experiences }) 
             typeof exp.image === 'string' &&
             exp.image.trim() &&
             !/\/\/experience-images\//.test(exp.image) ? (
-              <div className="mt-3">
+              <div className="mt-3 inline-flex items-center justify-center h-12 sm:h-14 w-auto max-w-[180px] rounded-xl bg-white/95 px-3 py-2 border border-white/15 shadow-sm overflow-hidden">
                 <Image
                   src={exp.image}
                   alt={exp.company ? `${exp.company} logo` : 'Experience logo'}
-                  className="w-14 h-14 object-cover rounded-xl border border-white/10 bg-white"
-                  width={56}
+                  className="h-full w-auto max-w-full object-contain"
+                  width={160}
                   height={56}
                 />
               </div>

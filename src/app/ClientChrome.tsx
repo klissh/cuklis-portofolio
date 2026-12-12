@@ -28,7 +28,7 @@ const socialLinks = [
   },
   {
     platform: 'Email',
-    href: 'mailto:muhammad.muhibuddin.mukhlish@gmail.com',
+    href: 'https://mail.google.com/mail/?view=cm&fs=1&to=muhammad.muhibuddin.mukhlish@gmail.com',
     iconPath: '/icons/gmail_icon.svg',
   },
 ];
@@ -247,7 +247,7 @@ export default function ClientChrome({
   const pathname = usePathname();
 
   if (pathname?.startsWith('/admin')) {
-    return <div className="bg-gray-100 min-h-screen">{children}</div>;
+    return <div className="bg-slate-50 text-slate-900 min-h-screen">{children}</div>;
   }
 
   return <PublicChrome pathname={pathname}>{children}</PublicChrome>;

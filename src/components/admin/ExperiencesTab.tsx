@@ -6,6 +6,8 @@ import ModalForm from "@/components/ModalForm";
 import SearchBar from "@/components/admin/SearchBar";
 import Pagination from "@/components/admin/Pagination";
 import ConfirmDeleteModal from "@/components/admin/ConfirmDeleteModal";
+import ImageUploadPreview from "@/components/admin/ImageUploadPreview";
+import { isSafeHttpUrl } from "@/utils/urlValidation";
 import {
   ADMIN_PAGE_SIZE,
   uploadAdminFile,
@@ -17,11 +19,16 @@ interface ExperiencesTabProps {
   notify: NotifyFn;
 }
 
+const INPUT_CLS = "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20";
+const LABEL_CLS = "block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5";
+const FILE_CLS = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20";
+
 export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [expForm, setExpForm] = useState<Partial<Experience>>({});
   const [editExpId, setEditExpId] = useState<number | null>(null);
   const [expLoading, setExpLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [experienceSearch, setExperienceSearch] = useState("");
   const [experiencePage, setExperiencePage] = useState(1);
   const [expImageFile, setExpImageFile] = useState<File | null>(null);
@@ -59,36 +66,53 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
     setExpForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const resetForm = () => {
+    if (isSubmitting) return;
+    setShowExpForm(false);
+    setEditExpId(null);
+    setExpForm({});
+    setExpImageFile(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    let imageUrl = expForm.image || "";
+    if (isSubmitting) return;
 
-    if (expImageFile) {
-      try {
-        imageUrl = await uploadAdminFile(expImageFile, "experience-images");
-      } catch (err) {
-        notify(
-          err instanceof Error
-            ? err.message
-            : "Gagal mengupload gambar experience!",
-          "error"
-        );
-        return;
-      }
+    const trimmedLink =
+      typeof expForm.link === "string" ? expForm.link.trim() : "";
+    if (trimmedLink && !isSafeHttpUrl(trimmedLink)) {
+      notify("Link harus berupa URL http(s) yang valid.", "error");
+      return;
     }
 
-    let order = expForm.order;
-    if (order === undefined || order === null) {
-      const maxOrder =
-        experiences.length > 0
-          ? Math.max(...experiences.map((exp) => exp.order ?? 0))
-          : 0;
-      order = maxOrder + 1;
-    }
-
-    const payload = { ...expForm, image: imageUrl, order };
-
+    setIsSubmitting(true);
     try {
+      let imageUrl = expForm.image || "";
+
+      if (expImageFile) {
+        try {
+          imageUrl = await uploadAdminFile(expImageFile, "experience-images");
+        } catch (err) {
+          notify(
+            err instanceof Error
+              ? err.message
+              : "Gagal mengupload gambar experience!",
+            "error"
+          );
+          return;
+        }
+      }
+
+      let order = expForm.order;
+      if (order === undefined || order === null) {
+        const maxOrder =
+          experiences.length > 0
+            ? Math.max(...experiences.map((exp) => exp.order ?? 0))
+            : 0;
+        order = maxOrder + 1;
+      }
+
+      const payload = { ...expForm, image: imageUrl, link: trimmedLink, order };
       const isEdit = expFormMode === "edit" && editExpId !== null;
       const res = await fetch(
         isEdit ? `/api/experiences/${editExpId}` : "/api/experiences",
@@ -124,6 +148,8 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
       fetchExperiences();
     } catch {
       notify("Terjadi kesalahan saat menyimpan experience!", "error");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -134,8 +160,11 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
     const current = experiences[trueIndex];
     const neighbor = experiences[targetIndex];
     const hasNullOrDuplicateOrder =
-      experiences.some((item) => item.order === null || item.order === undefined) ||
-      new Set(experiences.map((item) => item.order)).size !== experiences.length ||
+      experiences.some(
+        (item) => item.order === null || item.order === undefined
+      ) ||
+      new Set(experiences.map((item) => item.order)).size !==
+        experiences.length ||
       current.order === neighbor.order;
 
     try {
@@ -199,7 +228,7 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
         notify(errData?.error || "Gagal menghapus experience!", "error");
         return;
       }
-      notify("Experience berhasil dihapus!", "error");
+      notify("Experience berhasil dihapus!", "success");
       setShowDeleteModal(false);
       setExpIdToDelete(null);
       fetchExperiences();
@@ -235,12 +264,19 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
 
   return (
     <section>
-      <div className="bg-white rounded-2xl shadow-xl p-6 border border-blue-200">
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-          <h3 className="font-bold text-blue-800 text-lg">Daftar Experience</h3>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+          <div>
+            <h2 className="font-bold text-slate-900 text-base sm:text-lg">
+              Daftar Experience
+            </h2>
+            <p className="text-xs text-slate-500">
+              Total {experiences.length} riwayat pengalaman tersimpan
+            </p>
+          </div>
           <button
             type="button"
-            className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-bold flex items-center gap-2"
+            className="min-h-[40px] rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 text-sm font-semibold transition-colors"
             onClick={() => {
               setShowExpForm(true);
               setExpFormMode("add");
@@ -253,7 +289,7 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
           </button>
         </div>
 
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center gap-2.5">
           <SearchBar
             value={experienceSearch}
             onChange={(v) => {
@@ -263,39 +299,40 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
             placeholder="Cari berdasarkan title, company, atau deskripsi..."
           />
           {experienceSearch && (
-            <p className="text-xs text-gray-500 italic">
-              Tombol urutan (▲▼) dinonaktifkan sementara saat pencarian aktif -- hapus
-              pencarian untuk mengubah urutan.
+            <p className="text-xs text-slate-500 italic">
+              Tombol urutan (▲▼) dinonaktifkan sementara saat pencarian aktif.
             </p>
           )}
         </div>
 
         {expLoading ? (
-          <div className="py-8 text-center text-blue-700 font-semibold">Loading...</div>
+          <div className="py-10 text-center text-sm font-medium text-slate-500">
+            Memuat daftar experience...
+          </div>
         ) : filteredExperiences.length === 0 ? (
-          <div className="py-8 text-center text-gray-400 font-semibold">
+          <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
             {experienceSearch
               ? "Tidak ada experience yang cocok dengan pencarian."
               : "Belum ada experience."}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border border-blue-200 rounded-lg overflow-hidden">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-sm text-left">
               <thead>
-                <tr className="bg-blue-200 text-blue-900 font-bold">
-                  <th className="p-2 px-3 text-left min-w-[120px]">Title</th>
-                  <th className="p-2 px-3 text-left min-w-[100px]">Company</th>
-                  <th className="p-2 px-3 text-left min-w-[150px]">Description</th>
-                  <th className="p-2 px-2 text-center w-20">Start</th>
-                  <th className="p-2 px-2 text-center w-20">End</th>
-                  <th className="p-2 px-2 text-center w-16">Link</th>
-                  <th className="p-2 px-2 text-center w-16">Image</th>
-                  <th className="p-2 px-2 text-center w-32">Action</th>
+                <tr className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                  <th className="py-3 px-4 min-w-[150px]">Role & Company</th>
+                  <th className="py-3 px-4 min-w-[180px]">Description</th>
+                  <th className="py-3 px-3 text-center w-24">Period</th>
+                  <th className="py-3 px-3 text-center w-20">Link</th>
+                  <th className="py-3 px-3 text-center w-28">Logo</th>
+                  <th className="py-3 px-3 text-center w-36">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100">
                 {paginatedExperiences.map((exp) => {
-                  const trueIndex = experiences.findIndex((e) => e.id === exp.id);
+                  const trueIndex = experiences.findIndex(
+                    (e) => e.id === exp.id
+                  );
                   const isFirst = trueIndex <= 0;
                   const isLast = trueIndex === experiences.length - 1;
                   const reorderDisabled = experienceSearch.trim() !== "";
@@ -303,52 +340,56 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
                   return (
                     <tr
                       key={exp.id}
-                      className="border-b border-blue-200 hover:bg-blue-100 transition odd:bg-white even:bg-blue-50"
+                      className="bg-white hover:bg-slate-50/80 transition-colors"
                     >
-                      <td className="p-2 px-3 font-semibold text-blue-900 align-middle text-sm">
-                        {exp.title}
-                      </td>
-                      <td className="p-2 px-3 text-blue-800 align-middle text-sm">
-                        {exp.company || "-"}
-                      </td>
-                      <td className="p-2 px-3 text-gray-700 align-middle text-sm">
-                        <div className="max-w-[150px] truncate" title={exp.description}>
-                          {exp.description}
+                      <td className="py-3.5 px-4 align-middle">
+                        <div className="font-semibold text-slate-900">
+                          {exp.title}
+                        </div>
+                        <div className="text-xs text-cyan-700 font-medium mt-0.5">
+                          {exp.company || "-"}
                         </div>
                       </td>
-                      <td className="p-2 px-2 text-blue-800 font-semibold text-center align-middle text-xs">
-                        {exp.date_start}
+                      <td className="py-3.5 px-4 text-slate-600 align-middle">
+                        <p className="line-clamp-2 max-w-[240px]" title={exp.description}>
+                          {exp.description}
+                        </p>
                       </td>
-                      <td className="p-2 px-2 text-blue-800 font-semibold text-center align-middle text-xs">
-                        {exp.date_end || "-"}
+                      <td className="py-3.5 px-3 text-center align-middle text-xs font-mono text-slate-600 whitespace-nowrap">
+                        <div>{exp.date_start}</div>
+                        <div className="text-slate-400">
+                          {exp.date_end || "Present"}
+                        </div>
                       </td>
-                      <td className="p-2 px-2 text-center align-middle">
+                      <td className="py-3.5 px-3 text-center align-middle">
                         {exp.link && (
                           <a
                             href={exp.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-blue-600 underline text-xs"
+                            className="text-xs font-semibold text-cyan-700 hover:text-cyan-800 underline"
                           >
-                            Link
+                            Visit ↗
                           </a>
                         )}
                       </td>
-                      <td className="p-2 px-2 text-center align-middle">
+                      <td className="py-3.5 px-3 text-center align-middle">
                         {exp.image && (
-                          // eslint-disable-next-line @next/next/no-img-element -- Admin preview supports arbitrary external image URLs outside next.config.ts remotePatterns
-                          <img
-                            src={exp.image}
-                            alt="Experience"
-                            className="w-8 h-8 object-cover rounded border border-blue-200 mx-auto"
-                          />
+                          <div className="mx-auto inline-flex h-10 w-20 max-w-[88px] items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- Admin preview supports arbitrary external image URLs outside next.config.ts remotePatterns */}
+                            <img
+                              src={exp.image}
+                              alt={exp.company || "Experience logo"}
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
                         )}
                       </td>
-                      <td className="p-2 px-2 text-center align-middle">
-                        <div className="flex items-center justify-center space-x-1">
+                      <td className="py-3.5 px-3 text-center align-middle">
+                        <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
-                            className="bg-gray-300 hover:bg-gray-400 text-blue-900 px-1 py-1 rounded text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             disabled={isFirst || reorderDisabled}
                             onClick={() => handleReorder(trueIndex, -1)}
                             title={
@@ -361,7 +402,7 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
                           </button>
                           <button
                             type="button"
-                            className="bg-gray-300 hover:bg-gray-400 text-blue-900 px-1 py-1 rounded text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             disabled={isLast || reorderDisabled}
                             onClick={() => handleReorder(trueIndex, 1)}
                             title={
@@ -374,7 +415,7 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
                           </button>
                           <button
                             type="button"
-                            className="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-xs"
+                            className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 p-1.5 transition-colors"
                             onClick={() => {
                               setShowExpForm(true);
                               setExpFormMode("edit");
@@ -392,19 +433,21 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
                               setExpImageFile(null);
                             }}
                             title="Edit"
+                            aria-label="Edit experience"
                           >
-                            <MdEdit size={14} />
+                            <MdEdit size={15} />
                           </button>
                           <button
                             type="button"
-                            className="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs"
+                            className="rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 p-1.5 transition-colors"
                             onClick={() => {
                               setShowDeleteModal(true);
                               setExpIdToDelete(exp.id);
                             }}
-                            title="Delete"
+                            title="Hapus"
+                            aria-label="Hapus experience"
                           >
-                            <MdDelete size={14} />
+                            <MdDelete size={15} />
                           </button>
                         </div>
                       </td>
@@ -413,102 +456,99 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
                 })}
               </tbody>
             </table>
-            <Pagination
-              currentPage={experiencePage}
-              totalItems={filteredExperiences.length}
-              pageSize={ADMIN_PAGE_SIZE}
-              onPageChange={setExperiencePage}
-            />
           </div>
         )}
+
+        <Pagination
+          currentPage={experiencePage}
+          totalItems={filteredExperiences.length}
+          pageSize={ADMIN_PAGE_SIZE}
+          onPageChange={setExperiencePage}
+        />
 
         {showExpForm && (
           <ModalForm
             title={
               expFormMode === "add" ? "Tambah Experience" : "Edit Experience"
             }
-            onClose={() => {
-              setShowExpForm(false);
-              setEditExpId(null);
-              setExpForm({});
-              setExpImageFile(null);
-            }}
+            onClose={resetForm}
           >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-              <div>
-                <label className="text-blue-900 font-bold mb-1 block">Title</label>
-                <input
-                  type="text"
-                  name="title"
-                  placeholder="Title"
-                  value={expForm.title || ""}
-                  onChange={handleFieldChange}
-                  required
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
-                />
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={LABEL_CLS}>Title / Role</label>
+                  <input
+                    type="text"
+                    name="title"
+                    placeholder="e.g. Software Developer Intern"
+                    value={expForm.title || ""}
+                    onChange={handleFieldChange}
+                    required
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Company / Institution</label>
+                  <input
+                    type="text"
+                    name="company"
+                    placeholder="e.g. Management & Science University"
+                    value={expForm.company || ""}
+                    onChange={handleFieldChange}
+                    className={INPUT_CLS}
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">Company</label>
-                <input
-                  type="text"
-                  name="company"
-                  placeholder="Company"
-                  value={expForm.company || ""}
-                  onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
-                />
-              </div>
-              <div>
-                <label className="text-blue-900 font-bold mb-1 block">
-                  Description
-                </label>
+                <label className={LABEL_CLS}>Description</label>
                 <textarea
                   name="description"
-                  placeholder="Description"
+                  rows={3}
+                  placeholder="Ringkasan kontribusi dan pencapaian..."
                   value={expForm.description || ""}
                   onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={INPUT_CLS}
                 />
               </div>
-              <div>
-                <label className="text-blue-900 font-bold mb-1 block">
-                  Date Start
-                </label>
-                <input
-                  type="month"
-                  name="date_start"
-                  placeholder="Date Start"
-                  value={expForm.date_start || ""}
-                  onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={LABEL_CLS}>Date Start</label>
+                  <input
+                    type="month"
+                    name="date_start"
+                    value={expForm.date_start || ""}
+                    onChange={handleFieldChange}
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Date End (Opsional)</label>
+                  <input
+                    type="month"
+                    name="date_end"
+                    value={expForm.date_end || ""}
+                    onChange={handleFieldChange}
+                    className={INPUT_CLS}
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">
-                  Date End (optional)
-                </label>
-                <input
-                  type="month"
-                  name="date_end"
-                  placeholder="Date End"
-                  value={expForm.date_end || ""}
-                  onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
-                />
-              </div>
-              <div>
-                <label className="text-blue-900 font-bold mb-1 block">Link</label>
+                <label className={LABEL_CLS}>Reference Link (Opsional)</label>
                 <input
                   type="url"
                   name="link"
                   placeholder="https://..."
                   value={expForm.link || ""}
                   onChange={handleFieldChange}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={INPUT_CLS}
                 />
               </div>
+
               <div>
-                <label className="text-blue-900 font-bold mb-1 block">Image</label>
+                <label className={LABEL_CLS}>Company / Institution Logo</label>
                 <input
                   type="file"
                   accept="image/*"
@@ -517,27 +557,36 @@ export default function ExperiencesTab({ notify }: ExperiencesTabProps) {
                       setExpImageFile(e.target.files[0]);
                     }
                   }}
-                  className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                  className={FILE_CLS}
+                />
+                <ImageUploadPreview
+                  file={expImageFile}
+                  currentUrl={expForm.image}
+                  alt="Experience logo preview"
+                  fit="contain"
+                  onClearFile={() => setExpImageFile(null)}
                 />
               </div>
-              <div className="flex gap-2 mt-2">
-                <button
-                  type="submit"
-                  className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-bold text-lg shadow"
-                >
-                  {expFormMode === "edit" ? "Update" : "Add"} Experience
-                </button>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
                 <button
                   type="button"
-                  className="bg-gray-400 hover:bg-gray-500 text-white px-6 py-3 rounded-lg font-bold text-lg shadow"
-                  onClick={() => {
-                    setShowExpForm(false);
-                    setEditExpId(null);
-                    setExpForm({});
-                    setExpImageFile(null);
-                  }}
+                  disabled={isSubmitting}
+                  onClick={resetForm}
+                  className="min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors"
                 >
                   Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed px-5 py-2 text-sm font-semibold text-white transition-colors"
+                >
+                  {isSubmitting
+                    ? "Saving..."
+                    : expFormMode === "edit"
+                      ? "Update Experience"
+                      : "Add Experience"}
                 </button>
               </div>
             </form>

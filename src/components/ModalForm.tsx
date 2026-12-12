@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect } from "react";
 
 interface ModalFormProps {
   title: string;
@@ -6,18 +8,49 @@ interface ModalFormProps {
   onClose: () => void;
 }
 
-const ModalForm: React.FC<ModalFormProps> = ({ title, children, onClose }) => (
-  <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-    <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-lg max-h-[90vh] overflow-y-auto relative">
-      <button
-        className="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-2xl font-bold"
-        onClick={onClose}
-        aria-label="Close"
-      >×</button>
-      <h3 className="text-xl font-bold mb-4 text-blue-900">{title}</h3>
-      {children}
+const ModalForm: React.FC<ModalFormProps> = ({ title, children, onClose }) => {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-modal-title"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-6 py-4">
+          <h3 id="admin-modal-title" className="text-lg font-bold text-slate-900">
+            {title}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-xl font-semibold text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+          >
+            ×
+          </button>
+        </div>
+        <div className="overflow-y-auto p-6">{children}</div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default ModalForm;
