@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 
 import BlurText from "@/blocks/TextAnimations/BlurText/BlurText";
 import TiltedCard from "@/blocks/Components/TiltedCard/TiltedCard";
+import AmbientWave from "@/components/AmbientWave";
+import TrueFocus from "@/components/TrueFocus";
 import ExperienceTimeline from "@/components/ExperienceTimeline";
 import ProjectCard from "@/components/ProjectCard";
 import CertificateCard from "@/components/CertificateCard";
@@ -13,43 +14,17 @@ import TechStackSection from "@/components/TechStackSection";
 import type { PortfolioData } from "@/lib/portfolioData";
 import { isSafeHttpUrl } from "@/utils/urlValidation";
 
-const Threads = dynamic(() => import("@/blocks/Backgrounds/Threads/Threads"), {
-  ssr: false,
-});
-
 const CONTACT_EMAIL = "muhammad.muhibuddin.mukhlish@gmail.com";
 const GITHUB_URL = "https://github.com/klissh";
 const LINKEDIN_URL = "https://www.linkedin.com/in/muhammad-muhibuddin-mukhlish/";
-
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const updateMatch = () => setMatches(media.matches);
-    updateMatch();
-    media.addEventListener("change", updateMatch);
-    return () => media.removeEventListener("change", updateMatch);
-  }, [query]);
-
-  return matches;
-}
-
-function getHeroLeadSummary(
-  bio?: string | null,
-  description?: string | null
-): string {
-  const trimmedBio = bio?.trim() ?? "";
-  if (trimmedBio.length > 25) return trimmedBio;
-
-  const trimmedDesc = description?.trim() ?? "";
-  if (trimmedDesc) {
-    const firstSentence = trimmedDesc.split(/(?<=[.!?])\s+/)[0];
-    if (firstSentence) return firstSentence;
-  }
-
-  return "AI-focused Software Developer building full-stack web, cross-platform mobile, and production Machine Learning systems.";
-}
+const DEFAULT_ROLES = [
+  "Software Developer",
+  "AI/ML Engineer",
+  "Full-Stack Developer",
+  "Mobile Developer",
+  "Data Scientist",
+];
+const MARQUEE_ITEMS = Array.from({ length: 14 }, () => "SCROLL-DOWN •");
 
 export default function HomeClient({
   profile,
@@ -59,7 +34,6 @@ export default function HomeClient({
   projects,
   certificates,
 }: PortfolioData) {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [selectedProjectCategory, setSelectedProjectCategory] = useState<string>("All");
   const [showAllProjects, setShowAllProjects] = useState(false);
   const [showAllCertificates, setShowAllCertificates] = useState(false);
@@ -81,7 +55,7 @@ export default function HomeClient({
   };
 
   const hasSafeCvUrl = isSafeHttpUrl(profile?.cv_url);
-  const heroLead = getHeroLeadSummary(profile?.bio, profile?.description);
+  const heroRoles = titles.length > 0 ? titles : DEFAULT_ROLES;
 
   const projectCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -116,13 +90,6 @@ export default function HomeClient({
     ? certificates
     : certificates.slice(0, 9);
 
-  const metrics = [
-    { label: "Projects", value: projects.length },
-    { label: "Roles", value: experiences.length },
-    { label: "Certifications", value: certificates.length },
-    { label: "Tools", value: skills.length },
-  ];
-
   return (
     <>
       <main
@@ -132,135 +99,86 @@ export default function HomeClient({
         {/* Hero Section */}
         <section
           id="home"
-          className="relative w-full min-h-[82vh] flex flex-col justify-center px-4 sm:px-6 lg:px-8 pt-10 pb-16 scroll-mt-24 overflow-hidden"
+          className="relative w-full min-h-[calc(100svh-5rem)] flex flex-col justify-between items-center text-center px-4 sm:px-6 pt-8 pb-6 scroll-mt-24 overflow-hidden"
         >
-          {isDesktop && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[560px]"
+          <AmbientWave />
+
+          <div
+            aria-hidden="true"
+            className="hidden sm:block pointer-events-none h-2"
+          />
+
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full max-w-6xl mx-auto py-8">
+            <h1
+              className="text-center font-extrabold tracking-tight leading-tight text-white"
+              style={{ fontSize: "clamp(1.85rem, 4.6vw, 4.5rem)" }}
             >
-              <Threads
-                amplitude={2.5}
-                distance={0}
-                enableMouseInteraction={false}
-              />
-            </div>
-          )}
+              {profile?.name || "Muhammad Muhibuddin Mukhlish"}
+            </h1>
 
-          <div className="relative z-10 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left Column: Positioning, H1, Roles, Bio, CTAs */}
-            <div className="lg:col-span-8 flex flex-col items-start text-left">
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-cyan-400/25 bg-white/[0.03] px-3.5 py-1.5 text-xs font-medium text-cyan-300">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400" />
-                </span>
-                <span>Open to Opportunities</span>
-              </div>
+            <TrueFocus items={heroRoles} />
 
-              <h1 className="mt-5 text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-white leading-[1.06]">
-                {profile?.name || "Muhammad Muhibuddin Mukhlish"}
-              </h1>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="#projects"
+                className="rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 px-5 py-2 text-xs sm:text-sm font-medium text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                View Projects
+              </a>
 
-              {titles.length > 0 && (
-                <div className="mt-5 flex flex-wrap justify-start gap-2 max-w-2xl">
-                  {titles.map((role) => (
-                    <span
-                      key={role}
-                      className="bg-cyan-400/10 text-cyan-300 border border-cyan-400/25 rounded-full px-3.5 py-1 text-xs sm:text-sm font-medium"
-                    >
-                      {role}
-                    </span>
-                  ))}
-                </div>
+              {hasSafeCvUrl && profile?.cv_url && (
+                <a
+                  href={profile.cv_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/30 px-5 py-2 text-xs sm:text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                  Download CV <span aria-hidden="true">↗</span>
+                </a>
               )}
+            </div>
+          </div>
 
-              <p className="text-zinc-300 max-w-2xl text-base sm:text-lg mt-5 leading-relaxed">
-                {heroLead}
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center justify-start gap-3.5">
-                <a
-                  href="#projects"
-                  className="bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold px-6 py-3 rounded-full text-sm sm:text-base transition-colors shadow-lg shadow-cyan-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          {/* Dual Opposite-Direction Lightweight Marquee */}
+          <a
+            href="#about"
+            aria-label="Scroll down to About section"
+            className="group relative z-10 w-full max-w-6xl mx-auto block overflow-hidden marquee-mask py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
+          >
+            <div className="flex flex-col gap-1.5 select-none font-mono text-[11px] sm:text-xs tracking-[0.22em] text-cyan-400/65 group-hover:text-cyan-300 transition-colors">
+              <div className="flex w-max marquee-track-ltr">
+                <span className="flex shrink-0 items-center gap-4 pr-4">
+                  {MARQUEE_ITEMS.map((label, idx) => (
+                    <span key={`ltr-a-${idx}`}>{label}</span>
+                  ))}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="flex shrink-0 items-center gap-4 pr-4"
                 >
-                  View Projects
-                </a>
+                  {MARQUEE_ITEMS.map((label, idx) => (
+                    <span key={`ltr-b-${idx}`}>{label}</span>
+                  ))}
+                </span>
+              </div>
 
-                {hasSafeCvUrl && profile?.cv_url && (
-                  <a
-                    href={profile.cv_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="border border-white/20 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-white font-medium px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                  >
-                    Download CV
-                  </a>
-                )}
-
-                <a
-                  href="#contact"
-                  className="border border-white/15 bg-transparent hover:bg-white/[0.06] hover:border-white/30 text-zinc-200 font-medium px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              <div className="flex w-max marquee-track-rtl">
+                <span className="flex shrink-0 items-center gap-4 pr-4">
+                  {MARQUEE_ITEMS.map((label, idx) => (
+                    <span key={`rtl-a-${idx}`}>{label}</span>
+                  ))}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="flex shrink-0 items-center gap-4 pr-4"
                 >
-                  Get in Touch
-                </a>
+                  {MARQUEE_ITEMS.map((label, idx) => (
+                    <span key={`rtl-b-${idx}`}>{label}</span>
+                  ))}
+                </span>
               </div>
             </div>
-
-            {/* Right Column: Live Stat Strip Panel */}
-            <aside
-              aria-label="Portfolio summary metrics"
-              className="lg:col-span-4 w-full rounded-2xl border border-white/10 bg-[#0b0f14]/90 p-6 backdrop-blur-sm shadow-xl shadow-black/30"
-            >
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <span className="font-mono text-xs uppercase tracking-wider text-cyan-400">
-                  Portfolio Index
-                </span>
-                <span className="font-mono text-xs text-zinc-400">UTC+8</span>
-              </div>
-
-              <dl className="mt-5 grid grid-cols-2 gap-3.5">
-                {metrics.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5"
-                  >
-                    <dt className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-                      {item.label}
-                    </dt>
-                    <dd className="mt-1 text-2xl font-extrabold text-white tabular-nums">
-                      {item.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs font-mono">
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-zinc-300 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
-                >
-                  GitHub ↗
-                </a>
-                <a
-                  href={LINKEDIN_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-zinc-300 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
-                >
-                  LinkedIn ↗
-                </a>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}`}
-                  className="text-cyan-400 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
-                >
-                  Email ↗
-                </a>
-              </div>
-            </aside>
-          </div>
+          </a>
         </section>
 
         {/* About Me Section */}
