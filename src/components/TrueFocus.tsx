@@ -85,7 +85,7 @@ export default function TrueFocus({ items, intervalMs = 2600 }: TrueFocusProps) 
     <div
       ref={containerRef}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:gap-x-7 max-w-4xl"
+      className="relative mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-3 sm:gap-x-7 max-w-full sm:max-w-4xl px-4"
     >
       {items.map((item, index) => {
         const isActive = Boolean(shouldReduceMotion) || index === safeIndex;
@@ -106,7 +106,7 @@ export default function TrueFocus({ items, intervalMs = 2600 }: TrueFocusProps) 
               setCurrentIndex(index);
             }}
             onBlur={() => setIsPaused(false)}
-            className={`relative cursor-pointer select-none rounded px-1.5 py-0.5 text-lg sm:text-2xl lg:text-[26px] font-extrabold tracking-tight transition-[filter,opacity,color] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            className={`relative cursor-pointer select-none rounded min-h-[40px] max-w-full break-words px-2 py-1 text-base sm:text-2xl lg:text-[26px] font-extrabold tracking-tight transition-[filter,opacity,color] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
               isActive ? "text-white opacity-100" : "text-zinc-300 opacity-45"
             }`}
             style={{

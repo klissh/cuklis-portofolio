@@ -112,7 +112,7 @@ const CertificateCard: React.FC<CertificateCardProps> = React.memo(
                   href={certificate.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
                 >
                   Verify Credential <span aria-hidden="true">↗</span>
                 </a>
@@ -124,7 +124,7 @@ const CertificateCard: React.FC<CertificateCardProps> = React.memo(
                 <button
                   type="button"
                   onClick={openDialog}
-                  className="text-xs font-mono text-zinc-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded px-1.5 py-0.5"
+                  className="inline-flex items-center justify-center min-h-[40px] px-2.5 text-xs font-mono text-zinc-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
                 >
                   Expand
                 </button>
@@ -143,7 +143,7 @@ const CertificateCard: React.FC<CertificateCardProps> = React.memo(
               }
             }}
             aria-labelledby={`cert-dialog-title-${certificate.id}`}
-            className="cert-dialog m-auto w-[92vw] max-w-4xl rounded-2xl border border-white/15 bg-[#0b0f14] p-0 text-zinc-100 shadow-2xl overflow-hidden"
+            className="cert-dialog m-auto w-[calc(100vw-1.5rem)] max-w-4xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0f14] p-0 text-zinc-100 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
               <span className="font-mono text-xs text-cyan-400">
@@ -152,7 +152,7 @@ const CertificateCard: React.FC<CertificateCardProps> = React.memo(
               <button
                 type="button"
                 onClick={closeDialog}
-                className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-3 py-1 font-mono text-xs text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] min-h-[40px] px-3.5 py-1.5 font-mono text-xs text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 Close (Esc)
               </button>
@@ -196,7 +196,7 @@ const CertificateCard: React.FC<CertificateCardProps> = React.memo(
                         href={certificate.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400 hover:bg-cyan-300 px-5 py-2 text-sm font-semibold text-zinc-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-cyan-400 hover:bg-cyan-300 min-h-[40px] px-5 py-2 text-sm font-semibold text-zinc-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
                       >
                         Verify Credential <span aria-hidden="true">↗</span>
                       </a>
@@ -204,7 +204,7 @@ const CertificateCard: React.FC<CertificateCardProps> = React.memo(
                     <button
                       type="button"
                       onClick={closeDialog}
-                      className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-4 py-2 text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                      className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] min-h-[40px] px-4 py-2 text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                     >
                       Close
                     </button>

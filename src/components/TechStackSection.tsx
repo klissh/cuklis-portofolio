@@ -97,7 +97,7 @@ export default function TechStackSection({ skills }: TechStackSectionProps) {
                 aria-controls="stack-panel"
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setSelectedTab(tab)}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                className={`inline-flex items-center gap-2 rounded-full border min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   isSelected
                     ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-300"
                     : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"

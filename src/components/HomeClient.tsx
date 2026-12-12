@@ -24,7 +24,7 @@ const DEFAULT_ROLES = [
   "Mobile Developer",
   "Data Scientist",
 ];
-const MARQUEE_ITEMS = Array.from({ length: 14 }, () => "SCROLL-DOWN •");
+const MARQUEE_ITEMS = Array.from({ length: 16 }, () => "SCROLL-DOWN •");
 
 export default function HomeClient({
   profile,
@@ -99,7 +99,7 @@ export default function HomeClient({
         {/* Hero Section */}
         <section
           id="home"
-          className="relative w-full min-h-[calc(100svh-5rem)] flex flex-col justify-between items-center text-center px-4 sm:px-6 pt-8 pb-6 scroll-mt-24 overflow-hidden"
+          className="relative w-full min-h-[calc(100svh-5rem)] flex flex-col justify-between items-center text-center gap-6 pt-8 pb-6 scroll-mt-24 overflow-x-clip"
         >
           <AmbientWave />
 
@@ -108,9 +108,9 @@ export default function HomeClient({
             className="hidden sm:block pointer-events-none h-2"
           />
 
-          <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full max-w-6xl mx-auto py-8">
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <h1
-              className="text-center font-extrabold tracking-tight leading-tight text-white"
+              className="text-center font-extrabold tracking-tight leading-tight text-white max-w-full break-words"
               style={{ fontSize: "clamp(1.85rem, 4.6vw, 4.5rem)" }}
             >
               {profile?.name || "Muhammad Muhibuddin Mukhlish"}
@@ -121,7 +121,7 @@ export default function HomeClient({
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
                 href="#projects"
-                className="rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 px-5 py-2 text-xs sm:text-sm font-medium text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="inline-flex items-center justify-center min-h-[44px] rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 px-6 py-2.5 text-xs sm:text-sm font-medium text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 View Projects
               </a>
@@ -131,7 +131,7 @@ export default function HomeClient({
                   href={profile.cv_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/30 px-5 py-2 text-xs sm:text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/30 px-6 py-2.5 text-xs sm:text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 >
                   Download CV <span aria-hidden="true">↗</span>
                 </a>
@@ -139,22 +139,22 @@ export default function HomeClient({
             </div>
           </div>
 
-          {/* Dual Opposite-Direction Lightweight Marquee */}
+          {/* Full-Bleed Edge-to-Edge Dual Opposite-Direction Marquee */}
           <a
             href="#about"
             aria-label="Scroll down to About section"
-            className="group relative z-10 w-full max-w-6xl mx-auto block overflow-hidden marquee-mask py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
+            className="group relative z-10 w-full block overflow-hidden py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
-            <div className="flex flex-col gap-1.5 select-none font-mono text-[11px] sm:text-xs tracking-[0.22em] text-cyan-400/65 group-hover:text-cyan-300 transition-colors">
+            <div className="flex flex-col gap-1.5 select-none font-mono text-xs sm:text-sm md:text-base font-bold tracking-[0.2em] text-cyan-300/85 group-hover:text-cyan-200 transition-colors">
               <div className="flex w-max marquee-track-ltr">
-                <span className="flex shrink-0 items-center gap-4 pr-4">
+                <span className="flex shrink-0 items-center gap-6 pr-6">
                   {MARQUEE_ITEMS.map((label, idx) => (
                     <span key={`ltr-a-${idx}`}>{label}</span>
                   ))}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="flex shrink-0 items-center gap-4 pr-4"
+                  className="flex shrink-0 items-center gap-6 pr-6"
                 >
                   {MARQUEE_ITEMS.map((label, idx) => (
                     <span key={`ltr-b-${idx}`}>{label}</span>
@@ -163,14 +163,14 @@ export default function HomeClient({
               </div>
 
               <div className="flex w-max marquee-track-rtl">
-                <span className="flex shrink-0 items-center gap-4 pr-4">
+                <span className="flex shrink-0 items-center gap-6 pr-6">
                   {MARQUEE_ITEMS.map((label, idx) => (
                     <span key={`rtl-a-${idx}`}>{label}</span>
                   ))}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="flex shrink-0 items-center gap-4 pr-4"
+                  className="flex shrink-0 items-center gap-6 pr-6"
                 >
                   {MARQUEE_ITEMS.map((label, idx) => (
                     <span key={`rtl-b-${idx}`}>{label}</span>
@@ -186,7 +186,7 @@ export default function HomeClient({
           id="about"
           className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 scroll-mt-24"
         >
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10 min-w-0">
             <div>
               <p className="font-mono text-xs uppercase tracking-widest text-cyan-400 mb-2">
                 01 / ABOUT
@@ -219,7 +219,7 @@ export default function HomeClient({
                     href={profile.cv_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300 font-semibold px-5 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300 font-semibold px-5 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
                     <span>Download CV</span>
                     <span aria-hidden="true">↗</span>
@@ -234,7 +234,7 @@ export default function HomeClient({
                   imageSrc={profile.photo_url}
                   altText={profile.name || "Profile photo"}
                   captionText={undefined}
-                  className="w-[260px] h-[330px] sm:w-[300px] sm:h-[380px] md:w-[340px] md:h-[430px]"
+                  className="w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[380px] aspect-[4/5]"
                   rotateAmplitude={10}
                   scaleOnHover={1.06}
                   showMobileWarning={false}
@@ -243,7 +243,7 @@ export default function HomeClient({
                   priority
                 />
               ) : (
-                <div className="flex items-center justify-center rounded-[15px] border border-white/15 bg-white/[0.03] text-zinc-400 w-[260px] h-[330px] sm:w-[300px] sm:h-[380px] md:w-[340px] md:h-[430px]">
+                <div className="flex items-center justify-center rounded-[15px] border border-white/15 bg-white/[0.03] text-zinc-400 w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[380px] aspect-[4/5]">
                   {profile?.name || "Portfolio"}
                 </div>
               )}
@@ -257,7 +257,7 @@ export default function HomeClient({
             id="stack"
             className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 scroll-mt-24"
           >
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10 min-w-0">
               <div>
                 <p className="font-mono text-xs uppercase tracking-widest text-cyan-400 mb-2">
                   02 / TECH STACK
@@ -291,7 +291,7 @@ export default function HomeClient({
           className="w-full py-16 md:py-24 scroll-mt-24"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10 min-w-0">
               <div>
                 <p className="font-mono text-xs uppercase tracking-widest text-cyan-400 mb-2">
                   03 / EXPERIENCE
@@ -323,7 +323,7 @@ export default function HomeClient({
           id="projects"
           className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 scroll-mt-24"
         >
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10 min-w-0">
             <div>
               <p className="font-mono text-xs uppercase tracking-widest text-cyan-400 mb-2">
                 04 / SELECTED PROJECTS
@@ -360,7 +360,7 @@ export default function HomeClient({
                   setSelectedProjectCategory("All");
                   setShowAllProjects(false);
                 }}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                className={`inline-flex items-center gap-2 rounded-full border min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   activeProjectCategory === "All"
                     ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-300"
                     : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
@@ -383,7 +383,7 @@ export default function HomeClient({
                       setSelectedProjectCategory(cat.name);
                       setShowAllProjects(false);
                     }}
-                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                    className={`inline-flex items-center gap-2 rounded-full border min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                       isActive
                         ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-300"
                         : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
@@ -421,7 +421,7 @@ export default function HomeClient({
               <button
                 type="button"
                 onClick={() => setShowAllProjects((prev) => !prev)}
-                className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-zinc-200 px-6 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="inline-flex items-center justify-center min-h-[44px] rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-zinc-200 px-6 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 {showAllProjects
                   ? "Show Less Projects"
@@ -436,7 +436,7 @@ export default function HomeClient({
           id="certificates"
           className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 scroll-mt-24"
         >
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6 mb-10 min-w-0">
             <div>
               <p className="font-mono text-xs uppercase tracking-widest text-cyan-400 mb-2">
                 05 / CERTIFICATIONS
@@ -493,7 +493,7 @@ export default function HomeClient({
               <button
                 type="button"
                 onClick={() => setShowAllCertificates((prev) => !prev)}
-                className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-zinc-200 px-6 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="inline-flex items-center justify-center min-h-[44px] rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-zinc-200 px-6 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 {showAllCertificates
                   ? "Show Less Certifications"
@@ -531,7 +531,7 @@ export default function HomeClient({
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                className="inline-flex items-center justify-center min-h-[44px] bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
               >
                 Send Email
               </a>
@@ -540,13 +540,13 @@ export default function HomeClient({
                 type="button"
                 onClick={handleCopyEmail}
                 aria-live="polite"
-                className="border border-white/20 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-white font-medium px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="inline-flex items-center justify-center min-h-[44px] border border-white/20 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 text-white font-medium px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 {copiedEmail ? "Copied!" : "Copy Email"}
               </button>
             </div>
 
-            <p className="mt-4 text-xs sm:text-sm text-zinc-400 select-all">
+            <p className="mt-4 text-xs sm:text-sm text-zinc-400 select-all break-all">
               {CONTACT_EMAIL}
             </p>
           </div>
@@ -556,8 +556,8 @@ export default function HomeClient({
       {/* Multi-Column Footer */}
       <footer className="w-full border-t border-white/10 bg-[#06080a] text-zinc-400">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
-            <div className="md:col-span-5 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 pb-10 border-b border-white/10">
+            <div className="sm:col-span-2 lg:col-span-1 space-y-3 min-w-0">
               <p className="text-base font-bold text-white">
                 {profile?.name || "Muhammad Muhibuddin Mukhlish"}
               </p>
@@ -567,7 +567,7 @@ export default function HomeClient({
               </p>
             </div>
 
-            <nav aria-label="Footer navigation" className="md:col-span-3 space-y-3">
+            <nav aria-label="Footer navigation" className="space-y-3 min-w-0">
               <p className="font-mono text-xs uppercase tracking-wider text-cyan-400">
                 Navigation
               </p>
@@ -600,7 +600,7 @@ export default function HomeClient({
               </ul>
             </nav>
 
-            <div className="md:col-span-4 space-y-3">
+            <div className="space-y-3 min-w-0">
               <p className="font-mono text-xs uppercase tracking-wider text-cyan-400">
                 Connect
               </p>
@@ -644,7 +644,7 @@ export default function HomeClient({
             </p>
             <a
               href="#home"
-              className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-300 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded px-2 py-1"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] font-mono text-xs text-zinc-300 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded px-3 py-1.5"
             >
               Back to Top <span aria-hidden="true">↑</span>
             </a>

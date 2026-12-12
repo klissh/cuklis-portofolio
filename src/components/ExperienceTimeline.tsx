@@ -53,7 +53,7 @@ const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ experiences }) 
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-5xl mx-auto py-12 md:py-16 px-4 sm:px-6 lg:px-8 mt-6"
+      className="relative w-full max-w-5xl mx-auto overflow-x-clip py-12 md:py-16 px-4 sm:px-6 lg:px-8 mt-6"
     >
       {/* Vertical Timeline Rail (left-aligned on mobile, centered on desktop) */}
       <motion.div
@@ -121,11 +121,11 @@ const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ experiences }) 
           return (
             <div
               key={exp.id}
-              className="relative grid grid-cols-1 md:grid-cols-2 items-start gap-5 md:gap-x-16 rounded-2xl border border-white/10 bg-white/[0.03] md:border-transparent md:bg-transparent p-5 md:p-0"
+              className="relative grid grid-cols-1 md:grid-cols-2 items-start gap-5 md:gap-x-10 lg:gap-x-16 rounded-2xl border border-white/10 bg-white/[0.03] md:border-transparent md:bg-transparent p-5 md:p-0"
             >
               {/* Side 1: Title, Company, Dates, Logo */}
               <div
-                className={`flex flex-col ${
+                className={`flex flex-col min-w-0 break-words ${
                   isEven ? 'md:items-end md:text-right md:order-1' : 'md:items-start md:text-left md:order-2'
                 }`}
               >
@@ -146,7 +146,7 @@ const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ experiences }) 
 
               {/* Side 2: Description */}
               <div
-                className={`text-sm md:text-base text-zinc-300 leading-relaxed ${
+                className={`min-w-0 break-words text-sm md:text-base text-zinc-300 leading-relaxed ${
                   !isEven ? 'md:text-right md:order-1' : 'text-left md:order-2'
                 }`}
               >

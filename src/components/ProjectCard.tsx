@@ -152,7 +152,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
               <button
                 type="button"
                 onClick={openDialog}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 px-3.5 py-1.5 text-xs font-medium text-zinc-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] hover:border-cyan-400/40 min-h-[40px] px-4 py-2 text-xs font-medium text-zinc-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 Case Study
               </button>
@@ -170,7 +170,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
                         href={project.repo_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.09] px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                        className="inline-flex items-center justify-center gap-1 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.09] min-h-[40px] px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                       >
                         Code
                       </a>
@@ -180,7 +180,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
                         href={project.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                        className="inline-flex items-center justify-center gap-1 rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                       >
                         Live <span aria-hidden="true">↗</span>
                       </a>
@@ -202,7 +202,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
             }
           }}
           aria-labelledby={`project-dialog-title-${project.id}`}
-          className="cert-dialog m-auto w-[92vw] max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0f14] p-0 text-zinc-100 shadow-2xl"
+          className="cert-dialog m-auto w-[calc(100vw-1.5rem)] max-w-4xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0f14] p-0 text-zinc-100 shadow-2xl"
         >
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#0b0f14] px-5 py-3.5">
             <div className="flex items-center gap-2.5 font-mono text-xs">
@@ -216,7 +216,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
             <button
               type="button"
               onClick={closeDialog}
-              className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-3 py-1 font-mono text-xs text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] min-h-[40px] px-3.5 py-1.5 font-mono text-xs text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               Close (Esc)
             </button>
@@ -328,7 +328,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
                 <button
                   type="button"
                   onClick={closeDialog}
-                  className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-4 py-2 text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] min-h-[40px] px-4 py-2 text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 >
                   Close
                 </button>
