@@ -20,10 +20,13 @@ interface SkillsTabProps {
 }
 
 const EMPTY_SKILL_FORM: Skill = { name: "", logo: "", category: "" };
+const INPUT_CLS = "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20";
+const LABEL_CLS = "block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5";
 
 export default function SkillsTab({ notify }: SkillsTabProps) {
   const [sections, setSections] = useState<Section[]>([]);
   const [sectionLoading, setSectionLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [skillsList, setSkillsList] = useState<Skill[]>([]);
   const [skillForm, setSkillForm] = useState<Skill>(EMPTY_SKILL_FORM);
   const [editSkillId, setEditSkillId] = useState<number | null>(null);
@@ -95,8 +98,16 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
     setSkillForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const resetForm = () => {
+    if (isSubmitting) return;
+    setShowSkillForm(false);
+    setEditSkillId(null);
+    setSkillForm(EMPTY_SKILL_FORM);
+  };
+
   const handleSkillSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     const trimmedName = skillForm.name.trim();
     const trimmedLogo = skillForm.logo.trim();
@@ -121,6 +132,7 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
       ...(trimmedCategory ? { category: trimmedCategory } : {}),
     };
 
+    setIsSubmitting(true);
     try {
       const updatedSkills = [...skillsList];
       if (editSkillId !== null) {
@@ -176,6 +188,8 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
       fetchSections();
     } catch {
       notify("Terjadi error saat menyimpan skill!", "error");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -235,25 +249,36 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
     }
   }, [skillPage, skillTotalPages]);
 
+  const previewLogoUrl = isSafeSkillLogoUrl(skillForm.logo.trim())
+    ? skillForm.logo.trim()
+    : "";
+
   return (
     <section>
-      <div className="bg-white rounded-2xl shadow-2xl p-8 mb-10 border border-blue-200">
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-          <h3 className="font-bold text-blue-800 text-lg">Skill dan Tools saya</h3>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+          <div>
+            <h2 className="font-bold text-slate-900 text-base sm:text-lg">
+              Skill & Tech Stack
+            </h2>
+            <p className="text-xs text-slate-500">
+              Total {skillsList.length} tools tersimpan
+            </p>
+          </div>
           <button
             type="button"
-            className="flex items-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold text-sm gap-1"
+            className="min-h-[40px] rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 text-sm font-semibold transition-colors"
             onClick={() => {
               setShowSkillForm(true);
               setSkillForm(EMPTY_SKILL_FORM);
               setEditSkillId(null);
             }}
           >
-            <span>+ Tambah Skill</span>
+            + Tambah Skill
           </button>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-5">
           <SearchBar
             value={skillSearch}
             onChange={(v) => {
@@ -265,59 +290,66 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
         </div>
 
         {sectionLoading ? (
-          <div className="py-8 text-center text-blue-700 font-semibold">Loading...</div>
+          <div className="py-10 text-center text-sm font-medium text-slate-500">
+            Memuat daftar skill...
+          </div>
+        ) : filteredSkillEntries.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
+            {skillSearch
+              ? "Tidak ada skill yang cocok dengan pencarian."
+              : "Belum ada skill yang ditambahkan."}
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-base border border-blue-200 rounded-lg overflow-hidden">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-sm text-left">
               <thead>
-                <tr className="bg-blue-200 text-blue-900 font-bold">
-                  <th className="p-3 px-6 text-left">Nama Skill</th>
-                  <th className="p-3 px-6 text-left">Logo URL</th>
-                  <th className="p-3 px-4 text-center w-36">Action</th>
+                <tr className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                  <th className="py-3 px-4">Nama Skill</th>
+                  <th className="py-3 px-4">Logo URL</th>
+                  <th className="py-3 px-4 text-center w-36">Action</th>
                 </tr>
               </thead>
-              <tbody>
-                {paginatedSkillEntries.map(({ skill, originalIndex }, i) => (
+              <tbody className="divide-y divide-slate-100">
+                {paginatedSkillEntries.map(({ skill, originalIndex }) => (
                   <tr
                     key={originalIndex}
-                    className={
-                      (i % 2 === 0 ? "bg-white" : "bg-blue-50") +
-                      " border-b border-blue-200 hover:bg-blue-100 transition"
-                    }
+                    className="bg-white hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="p-3 px-6 font-semibold text-blue-900 align-middle">
+                    <td className="py-3.5 px-4 font-semibold text-slate-900 align-middle">
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{skill.name}</span>
                         {skill.category && (
-                          <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                          <span className="rounded-full bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-[11px] font-medium text-cyan-800">
                             {skill.category}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="p-3 px-6 text-gray-700 align-middle">
-                      <div className="flex items-center gap-2">
+                    <td className="py-3.5 px-4 text-slate-600 align-middle">
+                      <div className="flex items-center gap-2.5">
                         {skill.logo && (
-                          // eslint-disable-next-line @next/next/no-img-element -- Admin skill icon preview supports arbitrary external icon URLs outside next.config.ts remotePatterns
-                          <img
-                            src={skill.logo}
-                            alt={skill.name}
-                            className="w-6 h-6"
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                            }}
-                          />
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-900 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- Admin skill icon preview supports arbitrary external icon URLs outside next.config.ts remotePatterns */}
+                            <img
+                              src={skill.logo}
+                              alt={skill.name}
+                              className="h-full w-full object-contain"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                          </span>
                         )}
-                        <span className="text-sm text-gray-500 truncate max-w-xs">
+                        <span className="text-xs font-mono text-slate-500 truncate max-w-xs">
                           {skill.logo}
                         </span>
                       </div>
                     </td>
-                    <td className="p-3 px-4 text-center align-middle">
-                      <div className="flex items-center justify-center space-x-2">
+                    <td className="py-3.5 px-4 text-center align-middle">
+                      <div className="flex items-center justify-center gap-1.5">
                         <button
                           type="button"
-                          className="flex items-center bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded-lg font-semibold text-sm gap-1"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-1.5 text-xs font-semibold transition-colors"
                           onClick={() => {
                             setShowSkillForm(true);
                             setSkillForm({
@@ -329,76 +361,61 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
                           }}
                           title="Edit"
                         >
-                          <MdEdit size={18} />
+                          <MdEdit size={14} />
                           <span>Edit</span>
                         </button>
                         <button
                           type="button"
-                          className="flex items-center bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg font-semibold text-sm gap-1"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1.5 text-xs font-semibold transition-colors"
                           onClick={() => setSkillIndexToDelete(originalIndex)}
-                          title="Delete"
+                          title="Hapus"
                         >
-                          <MdDelete size={18} />
+                          <MdDelete size={14} />
                           <span>Hapus</span>
                         </button>
                       </div>
                     </td>
                   </tr>
                 ))}
-                {filteredSkillEntries.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="p-6 text-center text-gray-500 italic">
-                      {skillSearch
-                        ? "Tidak ada skill yang cocok dengan pencarian."
-                        : "Belum ada skill yang ditambahkan"}
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
-            <Pagination
-              currentPage={skillPage}
-              totalItems={filteredSkillEntries.length}
-              pageSize={ADMIN_PAGE_SIZE}
-              onPageChange={setSkillPage}
-            />
           </div>
         )}
+
+        <Pagination
+          currentPage={skillPage}
+          totalItems={filteredSkillEntries.length}
+          pageSize={ADMIN_PAGE_SIZE}
+          onPageChange={setSkillPage}
+        />
       </div>
 
       {showSkillForm && (
         <ModalForm
           title={editSkillId !== null ? "Edit Skill" : "Tambah Skill"}
-          onClose={() => {
-            setShowSkillForm(false);
-            setEditSkillId(null);
-            setSkillForm(EMPTY_SKILL_FORM);
-          }}
+          onClose={resetForm}
         >
-          <form onSubmit={handleSkillSubmit} className="flex flex-col gap-5">
+          <form onSubmit={handleSkillSubmit} className="space-y-4">
             <div>
-              <label className="text-blue-900 font-bold mb-1 block">
-                Nama Skill
-              </label>
+              <label className={LABEL_CLS}>Nama Skill</label>
               <input
                 type="text"
                 name="name"
-                placeholder="Contoh: PHP, Python, Laravel, React..."
+                placeholder="Contoh: Next.js, Python, FastAPI, Docker..."
                 value={skillForm.name || ""}
                 onChange={handleSkillForm}
-                className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                className={INPUT_CLS}
                 required
               />
             </div>
+
             <div>
-              <label className="text-blue-900 font-bold mb-1 block">
-                Kategori (Opsional)
-              </label>
+              <label className={LABEL_CLS}>Kategori (Opsional)</label>
               <select
                 name="category"
                 value={skillForm.category || ""}
                 onChange={handleSkillForm}
-                className="bg-white border border-gray-400 text-gray-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                className={INPUT_CLS}
               >
                 <option value="">— Tanpa Kategori —</option>
                 {SKILL_CATEGORIES.map((category) => (
@@ -408,38 +425,55 @@ export default function SkillsTab({ notify }: SkillsTabProps) {
                 ))}
               </select>
             </div>
+
             <div>
-              <label className="text-blue-900 font-bold mb-1 block">Logo URL</label>
+              <label className={LABEL_CLS}>Logo URL</label>
               <input
                 type="text"
                 name="logo"
                 placeholder="https://... atau /techstack/react.svg"
                 value={skillForm.logo || ""}
                 onChange={handleSkillForm}
-                className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 shadow-sm p-3 rounded-lg w-full"
+                className={INPUT_CLS}
                 required
               />
-              <p className="text-gray-600 text-sm mt-1">
-                Masukkan URL http(s) lengkap atau path lokal <code>/techstack/nama.svg</code>.
+              <p className="text-xs text-slate-500 mt-1.5">
+                Masukkan URL http(s) lengkap atau path lokal 
+                <code className="font-mono text-slate-700">/techstack/nama.svg</code>.
               </p>
+
+              {previewLogoUrl && (
+                <div className="mt-2.5 inline-flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-900 px-3 py-2 text-xs text-slate-200">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Live preview of user-entered external/local SVG icon */}
+                  <img
+                    src={previewLogoUrl}
+                    alt={skillForm.name || "Icon preview"}
+                    className="h-5 w-5 object-contain"
+                  />
+                  <span className="font-medium">Preview ikon di dark pill</span>
+                </div>
+              )}
             </div>
-            <div className="flex gap-2 mt-2">
-              <button
-                type="submit"
-                className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-bold text-lg shadow"
-              >
-                {editSkillId !== null ? "Update" : "Tambah"}
-              </button>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
               <button
                 type="button"
-                className="bg-gray-400 hover:bg-gray-500 text-white px-6 py-3 rounded-lg font-bold text-lg shadow"
-                onClick={() => {
-                  setShowSkillForm(false);
-                  setEditSkillId(null);
-                  setSkillForm(EMPTY_SKILL_FORM);
-                }}
+                disabled={isSubmitting}
+                onClick={resetForm}
+                className="min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors"
               >
                 Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {isSubmitting
+                  ? "Saving..."
+                  : editSkillId !== null
+                    ? "Update Skill"
+                    : "Tambah Skill"}
               </button>
             </div>
           </form>

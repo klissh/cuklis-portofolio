@@ -11,6 +11,7 @@ import ExperienceTimeline from "@/components/ExperienceTimeline";
 import ProjectCard from "@/components/ProjectCard";
 import CertificateCard from "@/components/CertificateCard";
 import TechStackSection from "@/components/TechStackSection";
+import ContactModal from "@/components/ContactModal";
 import type { PortfolioData } from "@/lib/portfolioData";
 import { isSafeHttpUrl } from "@/utils/urlValidation";
 
@@ -38,6 +39,7 @@ export default function HomeClient({
   const [showAllProjects, setShowAllProjects] = useState(false);
   const [showAllCertificates, setShowAllCertificates] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
 
   useEffect(() => {
     if (!copiedEmail) return;
@@ -529,12 +531,13 @@ export default function HomeClient({
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
+              <button
+                type="button"
+                onClick={() => setContactModalOpen(true)}
                 className="inline-flex items-center justify-center min-h-[44px] bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
               >
                 Send Email
-              </a>
+              </button>
 
               <button
                 type="button"
@@ -549,6 +552,25 @@ export default function HomeClient({
             <p className="mt-4 text-xs sm:text-sm text-zinc-400 select-all break-all">
               {CONTACT_EMAIL}
             </p>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-5 text-xs sm:text-sm">
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-zinc-300 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
+              >
+                GitHub ↗
+              </a>
+              <a
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-zinc-300 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
+              >
+                LinkedIn ↗
+              </a>
+            </div>
           </div>
         </section>
       </main>
@@ -651,6 +673,12 @@ export default function HomeClient({
           </div>
         </div>
       </footer>
+
+      <ContactModal
+        isOpen={contactModalOpen}
+        onClose={() => setContactModalOpen(false)}
+        email={CONTACT_EMAIL}
+      />
     </>
   );
 }
