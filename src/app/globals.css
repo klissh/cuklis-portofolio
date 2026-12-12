@@ -1,165 +1,66 @@
 /* globals.css */
-
-/* Keep your existing Tailwind import */
 @import "tailwindcss";
 
-/*
-  Tailwind v4 tidak lagi membaca tailwind.config.js secara otomatis untuk
-  extend.screens (butuh directive @config eksplisit yang tidak dipakai di
-  project ini). Akibatnya semua class "xs:" yang sudah ditulis di beberapa
-  komponen (mis. hero title pill, TrueFocus) tidak pernah aktif karena
-  breakpoint "xs" tidak terdaftar. Breakpoint tambahan di bawah sm (640px)
-  ini didaftarkan lewat @theme (cara resmi Tailwind v4) tanpa mengubah
-  breakpoint bawaan (sm/md/lg/xl/2xl) yang sudah ada.
-*/
 @theme {
   --breakpoint-xs: 30rem; /* 480px */
 }
 
-/*
-  Removed the @media (prefers-color-scheme: dark) block.
-  Set the dark mode colors as the default in :root.
-*/
 :root {
-  --background: #0a0a0a; /* Dark background color */
-  --foreground: #ededed; /* Light foreground color */
+  --background: #06080a;
+  --foreground: #f4f4f5;
 }
 
-/* Keep your theme rule */
-:root inline {
+@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-gilroy), var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-gilroy), Arial, Helvetica, sans-serif;
+  --font-gilroy: var(--font-gilroy), Arial, Helvetica, sans-serif;
 }
 
-/*
-  Removed the @media (prefers-color-scheme: dark) block
-  as the dark mode colors are now the default.
-*/
-/* @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
-} */
+}
 
-/* Add this CSS block to your global stylesheet */
 .custom-corner-border {
-  position: relative; /* Needed for absolute positioning of pseudo-elements */
-  border: none !important; /* Remove any existing border */
-  box-sizing: border-box; /* Include padding/border in element's total size */
-  /* Optional: Adjust padding if the corner lines feel too close to content */
-  /* padding: calc(1.5rem + 2px); // Example: if original padding was p-6 (1.5rem) */
+  position: relative;
+  border: none !important;
+  box-sizing: border-box;
 }
 
 .custom-corner-border::before,
 .custom-corner-border::after {
-  content: ''; /* Required for pseudo-elements to render */
-  position: absolute; /* Position relative to the .custom-corner-border parent */
-  width: 20px; /* Set the length of the horizontal/vertical corner lines */
-  height: 20px; /* Set the length of the horizontal/vertical corner lines */
-  /* Use a color that contrasts with the dark background */
-  border-color: #374151; /* Example: Tailwind gray-700 equivalent */
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: #374151;
   border-style: solid;
-  border-width: 0; /* Start with no border, define specific borders below */
-  box-sizing: border-box; /* Include the pseudo-element's border in its size */
-  z-index: 1; /* Ensure corner is above the content if needed */
+  border-width: 0;
+  box-sizing: border-box;
+  z-index: 1;
 }
 
-/* Styles for the Top-Left corner piece (using ::before) */
 .custom-corner-border::before {
   top: 0;
   left: 0;
-  border-top-width: 2px; /* Thick top border */
-  border-left-width: 2px; /* Thick left border */
+  border-top-width: 2px;
+  border-left-width: 2px;
 }
 
-/* Styles for the Bottom-Right corner piece (using ::after) */
 .custom-corner-border::after {
   bottom: 0;
   right: 0;
-  border-bottom-width: 2px; /* Thick bottom border */
-  border-right-width: 2px; /* Thick right border */
+  border-bottom-width: 2px;
+  border-right-width: 2px;
 }
 
-/*
-  To get the Top-Right and Bottom-Left corners as well using this
-  pseudo-element approach directly on the card div is not possible
-  with just ::before and ::after. You would typically need to:
-  1. Add wrapper elements inside your card divs to apply more pseudo-elements.
-  2. Use a more advanced CSS technique like border-image or background gradients
-     which can be more complex to set up for this specific L-shape effect.
-
-  The code above provides the Top-Left and Bottom-Right corners as requested.
-  If you absolutely need all four corners with this style, let me know,
-  and we can explore options that might involve slightly restructuring the HTML
-  inside the card divs.
-*/
-
-
-/* Keep your existing body styles and add position relative */
 body {
-  /* These will now use the dark colors defined in :root */
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-gilroy), Arial, Helvetica, sans-serif;
-  position: relative; /* Added for positioning context if needed */
-}
-
-
-/* Add the noise effect pseudo-element */
-body::after {
-  content: ""; /* Required for pseudo-elements */
-  position: fixed; /* Cover the entire viewport */
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1; /* Place it behind the main content */
-
-  /* --- Noise Effect using SVG Filter --- */
-  /* Adjust opacity (e.g., 0.03 to 0.1) to control noise intensity */
-  opacity: 0.05; /* You can adjust this value */
-  /* Apply the filter using a data URI */
-  filter: url('data:image/svg+xml,\
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">\
-      <filter id="noise">\
-        <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>\
-      </filter>\
-      <rect width="100%" height="100%" filter="url(%23noise)"/>\
-    </svg>\
-  #noise');
-
-  /* Prevent the pseudo-element from interfering with mouse events */
-  pointer-events: none;
-}
-
-/* Optional: Animation styles (keep commented out unless needed) */
-/* @keyframes noiseAnimation { ... } */
-/* body::after { ... animation: noiseAnimation ... } */
-
-@keyframes marquee {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
-}
-@keyframes marquee-reverse {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0%); }
-}
-.animate-marquee {
-  animation: marquee 60s linear infinite;
-  will-change: transform;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-.animate-marquee-reverse {
-  animation: marquee-reverse 60s linear infinite;
-  will-change: transform;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+  position: relative;
 }
 
 /* Line clamp utility for text truncation */
@@ -170,4 +71,37 @@ body::after {
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* GPU-safe radial Cyan pointer spotlight for interactive cards & skill pills */
+.spotlight-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(34, 211, 238, 0.14),
+    transparent 72%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Native <dialog> backdrop without costly animated backdrop-filter */
+dialog.cert-dialog::backdrop {
+  background: rgba(6, 8, 10, 0.84);
 }

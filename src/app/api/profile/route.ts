@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { supabase } from '@/utils/supabaseClient';
-import { verifySessionToken } from '@/utils/adminAuth';
+import { revalidatePath } from 'next/cache';
+import { getSupabasePublicClient } from '@/utils/supabaseClient';
+import { getSupabaseAdminClient } from '@/utils/supabaseAdmin';
+import { requireAdminSession } from '@/utils/adminAuth';
+import { isSafeHttpUrl } from '@/utils/urlValidation';
 
 export async function GET() {
   try {
-    const { data, error } = await supabase
+    const supabasePublic = getSupabasePublicClient();
+    const { data, error } = await supabasePublic
       .from('profile')
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error('Error fetching profile:', error);
@@ -24,36 +27,55 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    // Pengecekan autentikasi admin.
-    // SEBELUMNYA endpoint ini tidak punya proteksi apa pun, artinya siapa
-    // saja di internet bisa menimpa nama, bio, CV, dan foto profil.
-    const cookieStore = await cookies();
-    const session = cookieStore.get('admin_session');
-    if (!verifySessionToken(session?.value)) {
-      return new NextResponse('Unauthorized', { status: 401 });
+    if (!(await requireAdminSession())) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { name, bio, description, titles, cv_url, photo_url } = body;
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
 
-    // Cek apakah profile sudah ada
-    const { data: existingProfile } = await supabase
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const bio = typeof body.bio === 'string' ? body.bio : '';
+    const description = typeof body.description === 'string' ? body.description : '';
+    const titles = typeof body.titles === 'string' ? body.titles : '[]';
+    const cv_url = typeof body.cv_url === 'string' ? body.cv_url.trim() : '';
+    const photo_url = typeof body.photo_url === 'string' ? body.photo_url.trim() : '';
+
+    if (!name) {
+      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    }
+    if (cv_url && !isSafeHttpUrl(cv_url)) {
+      return NextResponse.json({ error: 'Invalid CV URL' }, { status: 400 });
+    }
+    if (photo_url && !isSafeHttpUrl(photo_url)) {
+      return NextResponse.json({ error: 'Invalid photo URL' }, { status: 400 });
+    }
+
+    const supabaseAdmin = getSupabaseAdminClient();
+
+    const { data: existingProfile, error: lookupError } = await supabaseAdmin
       .from('profile')
       .select('id')
-      .single();
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error('Error looking up profile:', lookupError);
+      return NextResponse.json({ error: 'Failed to lookup profile' }, { status: 500 });
+    }
 
     let result;
     if (existingProfile) {
-      // Update existing profile
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from('profile')
         .update({
-          name: name || '',
-          bio: bio || '',
-          description: description || '',
-          titles: titles || '[]',
-          cv_url: cv_url || '',
-          photo_url: photo_url || ''
+          name,
+          bio,
+          description,
+          titles,
+          cv_url,
+          photo_url,
         })
         .eq('id', existingProfile.id)
         .select()
@@ -65,16 +87,15 @@ export async function PUT(request: NextRequest) {
       }
       result = data;
     } else {
-      // Create new profile
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from('profile')
         .insert([{
-          name: name || '',
-          bio: bio || '',
-          description: description || '',
-          titles: titles || '[]',
-          cv_url: cv_url || '',
-          photo_url: photo_url || ''
+          name,
+          bio,
+          description,
+          titles,
+          cv_url,
+          photo_url,
         }])
         .select()
         .single();
@@ -86,6 +107,7 @@ export async function PUT(request: NextRequest) {
       result = data;
     }
 
+    revalidatePath('/');
     return NextResponse.json(result);
   } catch (error) {
     console.error('Error:', error);

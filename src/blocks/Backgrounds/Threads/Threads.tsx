@@ -2,6 +2,8 @@
 	Installed from https://reactbits.dev/ts/tailwind/
 */
 
+'use client';
+
 import React, { useEffect, useRef } from "react";
 import { Renderer, Program, Mesh, Triangle, Color } from "ogl";
 
@@ -141,9 +143,11 @@ const Threads: React.FC<ThreadsProps> = ({
 
 	useEffect(() => {
 		if (!containerRef.current) return;
-		const container = containerRef.current;
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-		const renderer = new Renderer({ alpha: true });
+		const container = containerRef.current;
+		const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+		const renderer = new Renderer({ alpha: true, dpr });
 		const gl = renderer.gl;
 		gl.clearColor(0, 0, 0, 0);
 		gl.enable(gl.BLEND);
@@ -158,9 +162,9 @@ const Threads: React.FC<ThreadsProps> = ({
 				iTime: { value: 0 },
 				iResolution: {
 					value: new Color(
-						gl.canvas.width,
-						gl.canvas.height,
-						gl.canvas.width / gl.canvas.height,
+						gl.canvas.width || 1,
+						gl.canvas.height || 1,
+						(gl.canvas.width || 1) / (gl.canvas.height || 1),
 					),
 				},
 				uColor: { value: new Color(...color) },
@@ -174,10 +178,13 @@ const Threads: React.FC<ThreadsProps> = ({
 
 		function resize() {
 			const { clientWidth, clientHeight } = container;
+			if (!clientWidth || !clientHeight) return;
 			renderer.setSize(clientWidth, clientHeight);
-			program.uniforms.iResolution.value.r = clientWidth;
-			program.uniforms.iResolution.value.g = clientHeight;
-			program.uniforms.iResolution.value.b = clientWidth / clientHeight;
+			const fbWidth = gl.canvas.width;
+			const fbHeight = gl.canvas.height;
+			program.uniforms.iResolution.value.r = fbWidth;
+			program.uniforms.iResolution.value.g = fbHeight;
+			program.uniforms.iResolution.value.b = fbWidth / fbHeight;
 		}
 		window.addEventListener("resize", resize);
 		resize();
@@ -199,7 +206,17 @@ const Threads: React.FC<ThreadsProps> = ({
 			container.addEventListener("mouseleave", handleMouseLeave);
 		}
 
+		let isInView = true;
+		let isTabVisible = !document.hidden;
+		let isRunning = false;
+
 		function update(t: number) {
+			if (!isInView || !isTabVisible) {
+				isRunning = false;
+				animationFrameId.current = 0;
+				return;
+			}
+
 			if (enableMouseInteraction) {
 				const smoothing = 0.05;
 				currentMouse[0] += smoothing * (targetMouse[0] - currentMouse[0]);
@@ -215,11 +232,50 @@ const Threads: React.FC<ThreadsProps> = ({
 			renderer.render({ scene: mesh });
 			animationFrameId.current = requestAnimationFrame(update);
 		}
-		animationFrameId.current = requestAnimationFrame(update);
+
+		function startLoop() {
+			if (isRunning || !isInView || !isTabVisible) return;
+			isRunning = true;
+			animationFrameId.current = requestAnimationFrame(update);
+		}
+
+		function stopLoop() {
+			if (animationFrameId.current) {
+				cancelAnimationFrame(animationFrameId.current);
+				animationFrameId.current = 0;
+			}
+			isRunning = false;
+		}
+
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				isInView = Boolean(entry?.isIntersecting);
+				if (isInView && isTabVisible) {
+					startLoop();
+				} else {
+					stopLoop();
+				}
+			},
+			{ threshold: 0 },
+		);
+		observer.observe(container);
+
+		function handleVisibilityChange() {
+			isTabVisible = !document.hidden;
+			if (isInView && isTabVisible) {
+				startLoop();
+			} else {
+				stopLoop();
+			}
+		}
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+
+		startLoop();
 
 		return () => {
-			if (animationFrameId.current)
-				cancelAnimationFrame(animationFrameId.current);
+			stopLoop();
+			observer.disconnect();
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
 			window.removeEventListener("resize", resize);
 
 			if (enableMouseInteraction) {

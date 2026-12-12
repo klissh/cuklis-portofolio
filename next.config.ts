@@ -35,14 +35,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  eslint: {
-    // NOTE: tetap di-set true untuk sekarang agar build tidak tiba-tiba
-    // gagal karena error lint yang sudah lama ada. Rekomendasi: jalankan
-    // `npm run lint` secara terpisah, bereskan errornya, lalu ubah ini
-    // ke false supaya lint benar-benar menjaga kualitas kode di setiap build.
-    ignoreDuringBuilds: true,
+  experimental: {
+    optimizePackageImports: ["framer-motion", "react-icons"],
   },
-  /* config options here */
+  eslint: {
+    ignoreDuringBuilds: false,
+  },
 };
 
 export default nextConfig;

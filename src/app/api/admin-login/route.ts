@@ -9,7 +9,7 @@ const rateLimitMap = new Map<string, { count: number, last: number }>();
 const RATE_LIMIT = 5; // max 5 attempts
 const RATE_WINDOW = 10 * 60 * 1000; // 10 menit
 
-function isValidInput(str: any) {
+function isValidInput(str: unknown): str is string {
   return typeof str === 'string' && str.length >= 3 && str.length <= 64;
 }
 
@@ -28,7 +28,11 @@ function logLoginAttempt(username: string, ip: string, status: 'success' | 'fail
 }
 
 export async function POST(req: NextRequest) {
-  const { username, password } = await req.json();
+  const body = await req.json().catch(() => null);
+  const username =
+    body && typeof body === 'object' ? (body as { username?: unknown }).username : undefined;
+  const password =
+    body && typeof body === 'object' ? (body as { password?: unknown }).password : undefined;
   // Validasi input
   if (!isValidInput(username) || !isValidInput(password)) {
     return new NextResponse('Unauthorized', { status: 401 });

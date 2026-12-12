@@ -1,4 +1,4 @@
-import localFont from 'next/font/local'
+import localFont from 'next/font/local';
 
 export const gilroy = localFont({
   src: [
@@ -18,10 +18,21 @@ export const gilroy = localFont({
       style: 'normal',
     },
     {
+      path: '../fonts/Gilroy-Semibold.woff2',
+      weight: '600',
+      style: 'normal',
+    },
+    {
       path: '../fonts/Gilroy-Bold.woff2',
       weight: '700',
       style: 'normal',
     },
+    {
+      path: '../fonts/Gilroy-Extrabold.woff2',
+      weight: '800',
+      style: 'normal',
+    },
   ],
+  display: 'swap',
   variable: '--font-gilroy',
-})
+});

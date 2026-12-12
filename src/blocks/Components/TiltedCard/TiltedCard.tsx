@@ -2,14 +2,18 @@
 	Installed from https://reactbits.dev/ts/tailwind/
 */
 
+'use client';
+
 import type { SpringOptions } from "framer-motion";
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 
 interface TiltedCardProps {
-	imageSrc: React.ComponentProps<"img">["src"];
+	imageSrc: string;
 	altText?: string;
 	captionText?: string;
+	className?: string;
 	containerHeight?: React.CSSProperties["height"];
 	containerWidth?: React.CSSProperties["width"];
 	imageHeight?: React.CSSProperties["height"];
@@ -20,6 +24,7 @@ interface TiltedCardProps {
 	showTooltip?: boolean;
 	overlayContent?: React.ReactNode;
 	displayOverlayContent?: boolean;
+	priority?: boolean;
 }
 
 const springValues: SpringOptions = {
@@ -32,6 +37,7 @@ export default function TiltedCard({
 	imageSrc,
 	altText = "Tilted card image",
 	captionText = "",
+	className,
 	containerHeight = "300px",
 	containerWidth = "100%",
 	imageHeight = "300px",
@@ -42,6 +48,7 @@ export default function TiltedCard({
 	showTooltip = true,
 	overlayContent = null,
 	displayOverlayContent = false,
+	priority = false,
 }: TiltedCardProps) {
 	const ref = useRef<HTMLElement>(null);
 	const x = useMotionValue(0);
@@ -95,11 +102,17 @@ export default function TiltedCard({
 	return (
 		<figure
 			ref={ref}
-			className="relative w-full h-full [perspective:800px] flex flex-col items-center justify-center"
-			style={{
-				height: containerHeight,
-				width: containerWidth,
-			}}
+			className={`relative [perspective:800px] flex flex-col items-center justify-center ${
+				className || "w-full h-full"
+			}`}
+			style={
+				className
+					? undefined
+					: {
+							height: containerHeight,
+							width: containerWidth,
+					  }
+			}
 			onMouseMove={handleMouse}
 			onMouseEnter={handleMouseEnter}
 			onMouseLeave={handleMouseLeave}
@@ -111,23 +124,26 @@ export default function TiltedCard({
 			)}
 
 			<motion.div
-				className="relative [transform-style:preserve-3d]"
+				className="relative w-full h-full [transform-style:preserve-3d]"
 				style={{
-					width: imageWidth,
-					height: imageHeight,
+					...(className
+						? {}
+						: {
+								width: imageWidth,
+								height: imageHeight,
+						  }),
 					rotateX,
 					rotateY,
 					scale,
 				}}
 			>
-				<motion.img
+				<Image
 					src={imageSrc}
 					alt={altText}
-					className="absolute top-0 left-0 object-cover rounded-[15px] will-change-transform [transform:translateZ(0)]"
-					style={{
-						width: imageWidth,
-						height: imageHeight,
-					}}
+					fill
+					sizes="(max-width: 768px) 280px, 400px"
+					priority={priority}
+					className="object-cover rounded-[15px] [transform:translateZ(0)]"
 				/>
 
 				{displayOverlayContent && overlayContent && (

@@ -14,7 +14,7 @@ const eslintConfig = [
   {
     // Add a rules property to disable specific rules
     rules: {
-      "@typescript-eslint/no-explicit-any": "off", // Disable the no-explicit-any rule
+      "@typescript-eslint/no-explicit-any": "warn",
       // Add other rules you want to configure here
     },
   },
