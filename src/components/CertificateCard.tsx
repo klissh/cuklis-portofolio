@@ -1,116 +1,224 @@
-import React from 'react';
-import Image from 'next/image';
-import { motion } from 'framer-motion';
+"use client";
+
+import React, { useRef, useState } from "react";
+import Image from "next/image";
+import { isSafeHttpUrl } from "@/utils/urlValidation";
+import { usePointerSpotlight } from "@/hooks/usePointerSpotlight";
 
 interface CertificateCardProps {
   certificate: {
     id: number;
-    number: string;
     title: string;
-    imageSrc: string; 
-    link: string; 
+    imageSrc: string;
+    link: string;
+    issuer?: string | null;
+    issuedYear?: string | null;
+    credentialId?: string | null;
   };
-  index: number; 
+  index?: number;
 }
 
-// --- Optimization 1: Use React.memo ---
-// Wrap the component with React.memo. This prevents the component from re-rendering
-// if its props (certificate and index) have not shallowly changed.
-const CertificateCard: React.FC<CertificateCardProps> = React.memo(({ certificate, index }) => {
-  // Determine the layout pattern based on the index (0, 1, 2, 3 repeats)
-  const pattern = index % 4;
+const CertificateCard: React.FC<CertificateCardProps> = React.memo(
+  ({ certificate, index = 0 }) => {
+    const hasSafeLink = isSafeHttpUrl(certificate.link);
+    const hasImage = Boolean(certificate.imageSrc && certificate.imageSrc.trim());
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const [isOpen, setIsOpen] = useState(false);
+    const spotlight = usePointerSpotlight<HTMLElement>();
 
-  // Define classes for text alignment of the content block
-  let contentAlignmentClasses = '';
-  // Define order classes for the image and text blocks
-  let imageOrderClass = '';
-  let textOrderClass = '';
+    const indexLabel = String(index + 1).padStart(2, "0");
+    const issuerLine = [certificate.issuer, certificate.issuedYear]
+      .filter((v): v is string => Boolean(v && v.trim()))
+      .join(" · ");
 
-  switch (pattern) {
-    case 0: // Pattern 1: Text Center, Image Below Text
-      contentAlignmentClasses = 'text-center items-center'; // Align text to center
-      textOrderClass = 'order-1'; // Text comes first
-      imageOrderClass = 'order-2'; // Image comes second
-      break;
-    case 1: // Pattern 2: Text Center, Image Above Text
-      contentAlignmentClasses = 'text-center items-center'; // Align text to center
-      textOrderClass = 'order-2'; // Text comes second
-      imageOrderClass = 'order-1'; // Image comes first
-      break;
-    case 2: // Pattern 3: Text Center, Image Below Text
-      contentAlignmentClasses = 'text-center items-center'; // Align text to center
-      textOrderClass = 'order-1'; // Text comes first
-      imageOrderClass = 'order-2'; // Image comes second
-      break;
-    case 3: // Pattern 4: Text Center, Image Above Text
-      contentAlignmentClasses = 'text-center items-center'; // Align text to center
-      textOrderClass = 'order-2'; // Text comes second
-      imageOrderClass = 'order-1'; // Image comes first
-      break;
-  }
+    const openDialog = () => {
+      if (!hasImage || !dialogRef.current) return;
+      setIsOpen(true);
+      if (!dialogRef.current.open) {
+        dialogRef.current.showModal();
+      }
+    };
 
-  // Handle click to redirect
-  const handleImageClick = () => {
-    if (certificate.link) {
-      window.open(certificate.link, '_blank'); // Open link in a new tab
-    }
-  };
+    const closeDialog = () => {
+      if (dialogRef.current?.open) {
+        dialogRef.current.close();
+      }
+      setIsOpen(false);
+    };
 
-  return (
-    // Use motion.div for potential future animations (like fade-in on scroll)
-    // Add a thin white border and transparent background
-    // Use flex-col to stack content vertically, justify-between to space text and image
-    // Removed aspect-square to allow height to be determined by content
-    <motion.div
-      className="relative flex flex-col justify-between py-3 md:py-6 px-2 md:px-15 md:m-0 m-1 border border-white border-opacity-20 bg-transparent h-full"
-      // Optional: Add Framer Motion initial/animate/whileHover props here (for the whole card)
-      // For example: initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-    >
-      {/* Content Area (Text Block and Image Block) */}
-      <div className="flex flex-col justify-between h-full">
+    return (
+      <>
+        <article
+          onPointerMove={spotlight.onPointerMove}
+          onPointerLeave={spotlight.onPointerLeave}
+          className="spotlight-card group flex flex-col h-full rounded-2xl border border-white/10 bg-[#0b0f14]/90 hover:border-cyan-400/40 hover:bg-white/[0.05] overflow-hidden transition-colors"
+        >
+          {/* Subtle card header strip */}
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[11px] font-mono tracking-wider text-zinc-400">
+            <span className="text-cyan-400 font-semibold">
+              {indexLabel} · CERTIFICATION
+            </span>
+            <span>{certificate.issuedYear || (hasImage ? "PREVIEWABLE" : "CREDENTIAL")}</span>
+          </div>
 
-        {/* Text Content Block (Title only) */}
-        <div className={`flex flex-col ${contentAlignmentClasses} ${textOrderClass} z-10 p-2 md:p-6`}>
-            {/* Title only */}
-            <div>
-              <h3 
-                className="md:text-xl text-sm font-semibold text-white leading-tight break-words hyphens-auto"
-                style={{ 
-                  wordBreak: 'break-word', 
-                  overflowWrap: 'break-word',
-                  fontSize: 'clamp(10px, 2vw, 20px)'
-                }}
+          {/* Clickable Thumbnail */}
+          <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+            {hasImage ? (
+              <button
+                type="button"
+                onClick={openDialog}
+                aria-label={`Preview ${certificate.title} certificate`}
+                className="group/thumb relative block h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400"
               >
+                <Image
+                  src={certificate.imageSrc}
+                  alt={`${certificate.title} certificate`}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover opacity-100 group-hover/thumb:scale-105 transition-transform duration-300"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-2.5 right-2.5 rounded-full border border-white/20 bg-[#06080a]/85 px-3 py-1 text-[11px] font-mono text-zinc-100 opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity"
+                >
+                  Preview ↗
+                </span>
+              </button>
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-xs text-zinc-500">
+                No certificate preview
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-1 flex-col justify-between p-5 gap-4">
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold text-white group-hover:text-cyan-300 transition-colors leading-snug">
                 {certificate.title}
               </h3>
+              {issuerLine && (
+                <p className="mt-1.5 text-sm text-zinc-400">{issuerLine}</p>
+              )}
+              {certificate.credentialId && (
+                <p className="mt-2 font-mono text-[11px] text-zinc-500 break-all">
+                  ID: {certificate.credentialId}
+                </p>
+              )}
             </div>
-        </div>
 
-        {/* Certificate Image Block - Clean image display without background or padding */}
-        <motion.div
-            className={`relative w-full flex-grow rounded-xl overflow-hidden z-10 ${imageOrderClass} flex items-center justify-center`}
-            initial={{ opacity: 0.7 }}
-            whileHover={{ opacity: 1, scale: 1.05 }}
-            transition={{ duration: 0.3 }}
-            onClick={handleImageClick}
-        >
-            <div className="relative w-full h-auto">
-              <Image
-                src={certificate.imageSrc}
-                alt={`${certificate.title} certificate`}
-                width={400}
-                height={300}
-                className="object-contain w-full h-auto rounded-lg"
-                sizes="(max-width: 768px) 100vw, 33vw"
-              />
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+              {hasSafeLink ? (
+                <a
+                  href={certificate.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
+                >
+                  Verify Credential <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="text-xs font-mono text-zinc-500">Verified Record</span>
+              )}
+
+              {hasImage && (
+                <button
+                  type="button"
+                  onClick={openDialog}
+                  className="text-xs font-mono text-zinc-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded px-1.5 py-0.5"
+                >
+                  Expand
+                </button>
+              )}
             </div>
-        </motion.div>
+          </div>
+        </article>
 
-      </div> {/* End Content Area */}
-    </motion.div>
-  );
-}); // End of React.memo wrap
+        {hasImage && (
+          <dialog
+            ref={dialogRef}
+            onClose={() => setIsOpen(false)}
+            onClick={(e) => {
+              if (e.target === dialogRef.current) {
+                closeDialog();
+              }
+            }}
+            aria-labelledby={`cert-dialog-title-${certificate.id}`}
+            className="cert-dialog m-auto w-[92vw] max-w-4xl rounded-2xl border border-white/15 bg-[#0b0f14] p-0 text-zinc-100 shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+              <span className="font-mono text-xs text-cyan-400">
+                {indexLabel} · CERTIFICATE PREVIEW
+              </span>
+              <button
+                type="button"
+                onClick={closeDialog}
+                className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-3 py-1 font-mono text-xs text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                Close (Esc)
+              </button>
+            </div>
 
-CertificateCard.displayName = 'CertificateCard'; // Add a display name for better debugging
+            {isOpen && (
+              <div className="p-4 sm:p-6 space-y-5">
+                <div className="relative h-[58vh] sm:h-[68vh] w-full overflow-hidden rounded-xl border border-white/10 bg-[#06080a]">
+                  <Image
+                    src={certificate.imageSrc}
+                    alt={`${certificate.title} certificate preview`}
+                    fill
+                    sizes="90vw"
+                    className="object-contain"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-white/10 pt-4">
+                  <div className="space-y-1">
+                    {issuerLine && (
+                      <p className="font-mono text-xs uppercase tracking-wider text-zinc-400">
+                        {issuerLine}
+                      </p>
+                    )}
+                    <h4
+                      id={`cert-dialog-title-${certificate.id}`}
+                      className="text-base sm:text-lg font-semibold text-white"
+                    >
+                      {certificate.title}
+                    </h4>
+                    {certificate.credentialId && (
+                      <p className="font-mono text-xs text-zinc-400 break-all">
+                        Credential ID: {certificate.credentialId}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    {hasSafeLink && (
+                      <a
+                        href={certificate.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400 hover:bg-cyan-300 px-5 py-2 text-sm font-semibold text-zinc-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                      >
+                        Verify Credential <span aria-hidden="true">↗</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={closeDialog}
+                      className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-4 py-2 text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </dialog>
+        )}
+      </>
+    );
+  }
+);
+
+CertificateCard.displayName = "CertificateCard";
 
 export default CertificateCard;

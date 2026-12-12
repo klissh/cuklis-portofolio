@@ -1,165 +1,157 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import Image from 'next/image';
-// Removed unused import
-// import { comma } from 'postcss/lib/list';
+import type { Experience } from '@/types/portfolio';
+import { isSafeHttpUrl } from '@/utils/urlValidation';
 
-interface Experience {
-  id: number;
-  title: string;
-  company: string;
-  date_start: string; // YYYY-MM
-  date_end?: string; // YYYY-MM or null
-  link?: string;
-  description: string;
-  logo: string;
-  image?: string;
+interface ExperienceTimelineProps {
+  experiences: Experience[];
 }
 
-const ExperienceTimeline: React.FC = () => {
-  const [experiences, setExperiences] = useState<Experience[]>([]);
+function formatYearMonth(dateStr?: string): string {
+  if (!dateStr) return '';
+  const [year, month] = dateStr.split('-').map(Number);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return dateStr;
+  return new Date(year, month - 1, 1).toLocaleString('en-US', {
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+const ExperienceTimeline: React.FC<ExperienceTimelineProps> = ({ experiences }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [containerHeight, setContainerHeight] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateHeight = () => setContainerHeight(el.offsetHeight);
+    updateHeight();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [experiences.length]);
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start end", "end start"] // Adjust offset as needed
+    offset: ['start end', 'end start'],
   });
 
-  // Smooth the scroll progress value for the line and dot
   const scaleY = useSpring(scrollYProgress, {
     stiffness: 100,
     damping: 30,
-    // Increased restDelta slightly. This means the spring animation
-    // will consider itself 'at rest' sooner, potentially reducing
-    // updates when the dot reaches the end of the scroll.
-    restDelta: 0.01
+    restDelta: 0.01,
   });
 
-  // Create a motion value for the dot's top position, based on the *sprung* scaleY value
-  // We map the scaleY value (which goes from 0 to 1) to the full height of the container (0% to 100%)
-  const dotTop = useTransform(scaleY, [0, 1], ['0%', '100%']);
-
-  useEffect(() => {
-    fetch('/api/experiences')
-      .then(res => res.json())
-      .then(data => setExperiences(data));
-  }, []);
+  const dotY = useTransform(scaleY, [0, 1], [0, containerHeight]);
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-5xl mx-auto py-16 px-4 sm:px-6 lg:px-8 mt-10">
-      {/* Central Timeline Line */}
-      {/* Framer Motion automatically promotes transform properties for hardware acceleration */}
+    <div
+      ref={containerRef}
+      className="relative w-full max-w-5xl mx-auto py-12 md:py-16 px-4 sm:px-6 lg:px-8 mt-6"
+    >
+      {/* Vertical Timeline Rail (left-aligned on mobile, centered on desktop) */}
       <motion.div
-        className="absolute left-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-400 via-cyan-600 to-cyan-800 transform -translate-x-1/2"
-        style={{ scaleY: scaleY, transformOrigin: 'top' }}
+        aria-hidden="true"
+        className="absolute left-4 md:left-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-400 via-cyan-600 to-cyan-900 -translate-x-1/2"
+        style={{ scaleY, transformOrigin: 'top' }}
       />
 
-      {/* Glowing Dot */}
-      {/* Framer Motion handles the 'top' style updates efficiently */}
+      {/* Glowing Dot (GPU-composited translateY) */}
       <motion.div
-        className="absolute left-1/2 w-4 h-4 rounded-full bg-cyan-500 shadow-[0_0_15px_5px_rgba(0,255,255,0.5)] transform -translate-x-1/2"
-        // Use the dotTop motion value (derived from the sprung scaleY) for the top style
-        style={{ top: dotTop }}
-        // Optional: Add will-change property as a hint to the browser (use with caution)
-        // className="absolute left-1/2 w-4 h-4 rounded-full bg-cyan-500 shadow-[0_0_15px_5px_rgba(0,255,255,0.5)] transform -translate-x-1/2 will-change-top"
+        aria-hidden="true"
+        className="absolute left-4 md:left-1/2 top-0 w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_15px_5px_rgba(34,211,238,0.45)] -translate-x-1/2 will-change-transform"
+        style={{ y: dotY }}
       />
 
-
-      <div className="relative space-y-24">
+      <div className="relative space-y-12 md:space-y-20 pl-10 md:pl-0">
         {experiences.map((exp, index) => {
-          const dateRange = (
-            <span
-              className="md:text-xl text-md font-regular text-gray-400 mb-2"
-              style={{ letterSpacing: '0.1em' }}
-            >
-              {exp.date_start ?
-                new Date(exp.date_start + '-01').toLocaleString('id-ID', { month: 'long', year: 'numeric' }) : ''
-              }
-              {exp.date_end ?
-                ' - ' + new Date(exp.date_end + '-01').toLocaleString('id-ID', { month: 'long', year: 'numeric' }) :
-                ' - Present'}
-            </span>
-          );
+          const hasSafeLink = isSafeHttpUrl(exp.link);
+          const startFormatted = formatYearMonth(exp.date_start);
+          const endFormatted = exp.date_end ? formatYearMonth(exp.date_end) : 'Present';
+          const dateRangeText = startFormatted
+            ? `${startFormatted} – ${endFormatted}`
+            : endFormatted;
 
-          const logoAndImage = (
+          const isEven = index % 2 === 0;
+          const logoAndImage =
+            typeof exp.image === 'string' &&
+            exp.image.trim() &&
+            !/\/\/experience-images\//.test(exp.image) ? (
+              <div className="mt-3">
+                <Image
+                  src={exp.image}
+                  alt={exp.company ? `${exp.company} logo` : 'Experience logo'}
+                  className="w-14 h-14 object-cover rounded-xl border border-white/10 bg-white"
+                  width={56}
+                  height={56}
+                />
+              </div>
+            ) : null;
+
+          const headerContent = (
             <>
-              {exp.logo && exp.logo.trim() !== "" ? (
-                <div className="w-10 h-10 relative flex items-center justify-center md:my-0 my-5">
-                  <Image
-                    src={exp.logo}
-                    alt={`${exp.company} logo`}
-                    fill
-                    style={{ objectFit: 'contain' }}
-                    unoptimized
-                  />
-                </div>
-              ) : null}
-              {typeof exp.image === "string" && exp.image.trim() && !/\/\/experience-images\//.test(exp.image) ? (
-                <Image src={exp.image} alt="Experience" className="w-16 h-16 object-cover rounded" width={64} height={64} />
-              ) : null}
+              <h3 className="text-xl md:text-2xl font-bold text-white leading-snug inline-flex items-center gap-1.5">
+                <span>{exp.title}</span>
+                {hasSafeLink && (
+                  <span
+                    aria-hidden="true"
+                    className="text-cyan-400 text-base transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  >
+                    ↗
+                  </span>
+                )}
+              </h3>
+              {exp.company && (
+                <span className="text-base md:text-lg text-cyan-400 mt-1 block font-medium">
+                  {exp.company}
+                </span>
+              )}
+              <span className="text-sm font-medium tracking-wide text-zinc-400 mt-1 block">
+                {dateRangeText}
+              </span>
             </>
           );
 
-          // Kolom title/logo (Side 1) dan kolom deskripsi (Side 2) MASING-MASING
-          // dibungkus <a> sendiri (bukan satu <a> yang membungkus seluruh
-          // kartu) ketika exp.link tersedia. Wrapper terluar tetap <div> biasa
-          // persis seperti semula -- penyatuan jadi satu <a> di percobaan
-          // sebelumnya mengubah elemen dasar kartu dan membuat garis timeline
-          // (absolute, di belakang kartu) tampil terputus-putus secara tidak
-          // konsisten. Dengan tetap memisahkan keduanya seperti awal, kolom
-          // deskripsi tetap ikut bisa diklik tanpa mengubah struktur kartu.
           return (
             <div
               key={exp.id}
-              className="relative grid grid-cols-1 md:grid-cols-2 items-start gap-x-20 bg-black rounded-2xl p-6 shadow-lg md:bg-transparent"
+              className="relative grid grid-cols-1 md:grid-cols-2 items-start gap-5 md:gap-x-16 rounded-2xl border border-white/10 bg-white/[0.03] md:border-transparent md:bg-transparent p-5 md:p-0"
             >
-              {/* Side 1: Title, Company, Year, Logo - Conditional Alignment */}
-              {exp.link ? (
-                <a
-                  href={exp.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`flex flex-col ${index % 2 === 0 ? 'md:items-end md:text-right' : 'md:items-start md:text-left'} ${index % 2 === 0 ? 'md:order-1' : 'md:order-2'} group cursor-pointer`}
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  <h3 className="md:text-2xl text-xl font-bold text-gray-100 group-hover:text-cyan-200 transition">{exp.title}</h3>
-                  {exp.company && (
-                    <span className="text-lg text-cyan-400 mb-1 block group-hover:text-cyan-300 transition">{exp.company}</span>
-                  )}
-                  {dateRange}
-                  {logoAndImage}
-                </a>
-              ) : (
-                <div className={`flex flex-col ${index % 2 === 0 ? 'md:items-end md:text-right' : 'md:items-start md:text-left'} ${index % 2 === 0 ? 'md:order-1' : 'md:order-2'}`}>
-                  <h3 className="md:text-2xl text-xl font-bold text-gray-100">{exp.title}</h3>
-                  {exp.company && (
-                    <span className="text-lg text-cyan-400 mb-1 block">{exp.company}</span>
-                  )}
-                  {dateRange}
-                  {logoAndImage}
-                </div>
-              )}
+              {/* Side 1: Title, Company, Dates, Logo */}
+              <div
+                className={`flex flex-col ${
+                  isEven ? 'md:items-end md:text-right md:order-1' : 'md:items-start md:text-left md:order-2'
+                }`}
+              >
+                {hasSafeLink ? (
+                  <a
+                    href={exp.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex flex-col rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 hover:text-cyan-200 transition-colors"
+                  >
+                    {headerContent}
+                  </a>
+                ) : (
+                  <div>{headerContent}</div>
+                )}
+                {logoAndImage}
+              </div>
 
-              {/* Side 2: Description - Conditional Alignment. Dulu SELALU <div>
-                  biasa (tidak pernah ikut jadi link) walau exp.link ada -- ini
-                  akar masalah yang diminta diperbaiki: sekarang ikut dibungkus
-                  <a> sendiri, terpisah dari Side 1, saat exp.link tersedia. */}
-              {exp.link ? (
-                <a
-                  href={exp.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`block text-gray-300 md:text-lg text:md ${index % 2 !== 0 ? 'md:text-right' : 'text-left'} ${index % 2 === 0 ? 'md:order-2' : 'md:order-1'} group cursor-pointer hover:text-gray-100 transition`}
-                  style={{ textDecoration: 'none' }}
-                >
-                  <p>{exp.description}</p>
-                </a>
-              ) : (
-                <div className={`text-gray-300 md:text-lg text:md ${index % 2 !== 0 ? 'md:text-right' : 'text-left'} ${index % 2 === 0 ? 'md:order-2' : 'md:order-1'}`}>
-                  <p>{exp.description}</p>
-                </div>
-              )}
+              {/* Side 2: Description */}
+              <div
+                className={`text-sm md:text-base text-zinc-300 leading-relaxed ${
+                  !isEven ? 'md:text-right md:order-1' : 'text-left md:order-2'
+                }`}
+              >
+                <p>{exp.description}</p>
+              </div>
             </div>
           );
         })}

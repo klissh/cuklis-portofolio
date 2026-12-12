@@ -1,244 +1,251 @@
 'use client';
 
-// Semua logic interaktif (Lenis smooth scroll, custom cursor, navbar, menu
-// mobile) dipindahkan ke sini dari layout.tsx agar layout.tsx bisa menjadi
-// Server Component dan mendukung `export const metadata` (title, description,
-// Open Graph tags) untuk SEO — sebelumnya seluruh layout memakai 'use client'
-// sehingga Next.js tidak bisa merender metadata dinamis di server sama sekali.
-
-import React, { useEffect, useRef, useState } from 'react';
-import Lenis from '@studio-freight/lenis';
-import { motion, useMotionValue, useSpring } from "framer-motion";
-import Image from "next/image";
-import GooeyNav from "@/blocks/Components/GooeyNav/GooeyNav";
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
-// Define items for GooeyNav
-const items = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Experience", href: "#experience" },
-  { label: "Projects", href: "#projects" },
-  { label: "Certificates", href: "#certificates" },
+const navItems = [
+  { id: 'home', label: 'Home', href: '/#home' },
+  { id: 'about', label: 'About', href: '/#about' },
+  { id: 'experience', label: 'Experience', href: '/#experience' },
+  { id: 'projects', label: 'Projects', href: '/#projects' },
+  { id: 'certificates', label: 'Certifications', href: '/#certificates' },
+  { id: 'contact', label: 'Contact', href: '/#contact' },
 ];
 
-// Define social media links and placeholder icon paths
 const socialLinks = [
-  { platform: "GitHub", href: "https://github.com/klissh", iconPath: "/icons/github_icon.svg" },
-  { platform: "LinkedIn", href: "https://www.linkedin.com/in/muhammad-muhibuddin-mukhlish/", iconPath: "/icons/linkedin_icon.svg" },
-  { platform: "Gmail", href: "mailto:muhammad.muhibuddin.mukhlish@gmail.com", iconPath: "/icons/gmail_icon.svg" },
+  {
+    platform: 'GitHub',
+    href: 'https://github.com/klissh',
+    iconPath: '/icons/github_icon.svg',
+  },
+  {
+    platform: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/muhammad-muhibuddin-mukhlish/',
+    iconPath: '/icons/linkedin_icon.svg',
+  },
+  {
+    platform: 'Email',
+    href: 'mailto:muhammad.muhibuddin.mukhlish@gmail.com',
+    iconPath: '/icons/gmail_icon.svg',
+  },
 ];
+
+function PublicChrome({
+  pathname,
+  children,
+}: {
+  pathname: string | null;
+  children: React.ReactNode;
+}) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
+
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (!window.location.hash) {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (pathname !== '/') return;
+
+    const sectionElements = navItems
+      .map((item) => document.getElementById(item.id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (sectionElements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      {
+        rootMargin: '-30% 0px -55% 0px',
+        threshold: 0,
+      }
+    );
+
+    for (const el of sectionElements) {
+      observer.observe(el);
+    }
+
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  return (
+    <div className="bg-[#06080a] text-zinc-100 min-h-screen flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-cyan-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-zinc-950 focus:outline-none focus:ring-2 focus:ring-cyan-200"
+      >
+        Skip to content
+      </a>
+
+      {/* Floating Header */}
+      <header className="sticky top-0 z-50 w-full px-4 md:px-8 pt-4 pb-2">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+          <Link
+            href="/#home"
+            aria-label="Back to home"
+            className="rounded-xl p-1 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <Image
+              src="/logo/cuklis-logo-putih.png"
+              alt="Muhammad Muhibuddin Mukhlish Logo"
+              width={44}
+              height={44}
+              priority
+              className="w-10 h-10 md:w-11 md:h-11 object-contain"
+            />
+          </Link>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-1 backdrop-blur-md bg-black/70 border border-white/10 rounded-full px-3 py-2 shadow-lg shadow-black/40"
+          >
+            {navItems.map((item) => {
+              const isActive = pathname === '/' && activeSection === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                    isActive
+                      ? 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/30'
+                      : 'text-zinc-300 hover:text-white hover:bg-white/[0.06] border border-transparent'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Spacer on desktop to balance logo width, hamburger button on mobile */}
+          <div className="hidden md:block w-11" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full backdrop-blur-md bg-black/70 border border-white/10 text-zinc-100 hover:border-cyan-400/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            <span className="relative w-5 h-4 flex flex-col justify-between">
+              <span
+                className={`block h-0.5 w-5 bg-current rounded-full transition-transform duration-200 ${
+                  mobileMenuOpen ? 'translate-y-[7px] rotate-45' : ''
+                }`}
+              />
+              <span
+                className={`block h-0.5 w-5 bg-current rounded-full transition-opacity duration-200 ${
+                  mobileMenuOpen ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+              <span
+                className={`block h-0.5 w-5 bg-current rounded-full transition-transform duration-200 ${
+                  mobileMenuOpen ? '-translate-y-[7px] -rotate-45' : ''
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Drawer */}
+      <div
+        id="mobile-nav-drawer"
+        aria-hidden={!mobileMenuOpen}
+        className={`md:hidden fixed inset-x-0 top-[72px] z-40 bg-[#06080a]/95 backdrop-blur-md border-b border-white/10 transition-all duration-200 ${
+          mobileMenuOpen
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-2 pointer-events-none'
+        }`}
+      >
+        <nav aria-label="Mobile navigation" className="flex flex-col px-6 py-5 space-y-1.5">
+          {navItems.map((item) => {
+            const isActive = pathname === '/' && activeSection === item.id;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                tabIndex={mobileMenuOpen ? 0 : -1}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`px-4 py-3 rounded-xl text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                  isActive
+                    ? 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/30'
+                    : 'text-zinc-200 hover:text-white hover:bg-white/[0.06]'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      {children}
+
+      {/* Sticky Social Media Links */}
+      <div className="hidden sm:flex fixed bottom-6 right-6 z-40 bg-[#06080a]/80 backdrop-blur-md border border-white/15 rounded-full p-2.5 flex-col items-center gap-4 shadow-lg shadow-black/50">
+        {socialLinks.map((link) => (
+          <Link
+            key={link.platform}
+            href={link.href}
+            target={link.href.startsWith('http') ? '_blank' : undefined}
+            rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+            aria-label={link.platform}
+            className="p-1 rounded-full transition-transform duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <Image
+              src={link.iconPath}
+              alt=""
+              width={22}
+              height={22}
+              className="w-5 h-5 object-contain"
+            />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function ClientChrome({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // State for mobile menu
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  // Get current pathname
   const pathname = usePathname();
 
-  // Calculate active index based on pathname
-  const activeIndex = items.findIndex(item => item.href === pathname);
-
-  // --- Lenis Smooth Scrolling Implementation ---
-  const lenis = useRef<Lenis | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      // Browser (terutama saat reload/kembali dari halaman lain) secara
-      // default mencoba memulihkan posisi scroll terakhir sebelum halaman
-      // di-refresh (history.scrollRestoration bawaan = 'auto'). Ini yang
-      // membuat halaman terlihat "start" agak ke bawah (dekat section
-      // About/Tech Stack) alih-alih benar-benar di paling atas saat baru
-      // dibuka -- terutama kentara di mobile karena viewport lebih pendek.
-      // Matikan restorasi otomatis itu, lalu pastikan mulai dari paling atas
-      // -- KECUALI memang ada hash (mis. "#projects") di URL yang sengaja
-      // dituju sebagai deep link ke section tertentu, supaya itu tetap jalan.
-      if ('scrollRestoration' in window.history) {
-        window.history.scrollRestoration = 'manual';
-      }
-      if (!window.location.hash) {
-        window.scrollTo(0, 0);
-      }
-
-      lenis.current = new Lenis({
-        duration: 1.2,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
-      });
-
-      function raf(time: number) {
-        lenis.current?.raf(time);
-        requestAnimationFrame(raf);
-      }
-
-      requestAnimationFrame(raf);
-
-      return () => {
-        lenis.current?.destroy();
-      };
-    }
-  }, []);
-  // --- End Lenis Implementation ---
-
-  // --- Custom Cursor Implementation ---
-  const cursorX = useMotionValue(0);
-  const cursorY = useMotionValue(0);
-
-  const dotSpringConfig = { damping: 25, stiffness: 200 };
-  const outlineSpringConfig = { damping: 35, stiffness: 400 };
-
-  const dotX = useSpring(cursorX, dotSpringConfig);
-  const dotY = useSpring(cursorY, dotSpringConfig);
-
-  const outlineX = useSpring(dotX, outlineSpringConfig);
-  const outlineY = useSpring(dotY, outlineSpringConfig);
-
-  useEffect(() => {
-    const moveCursor = (e: MouseEvent) => {
-      cursorX.set(e.clientX);
-      cursorY.set(e.clientY);
-    };
-
-    setTimeout(() => {
-      cursorX.set(window.innerWidth / 2);
-      cursorY.set(window.innerHeight / 2);
-    }, 0);
-
-    window.addEventListener('mousemove', moveCursor);
-
-    return () => {
-      window.removeEventListener('mousemove', moveCursor);
-    };
-  }, [cursorX, cursorY]);
-  // --- End Custom Cursor Implementation ---
-
-  // Jika halaman admin, return layout minimal (tanpa navbar, cursor, dsb)
-  if (pathname?.startsWith("/admin")) {
+  if (pathname?.startsWith('/admin')) {
     return <div className="bg-gray-100 min-h-screen">{children}</div>;
   }
 
-  return (
-    <div className="bg-black min-h-screen" style={{ cursor: 'none' }}>
-      {/* Custom Cursor Dot */}
-      <motion.div
-        style={{
-          x: dotX,
-          y: dotY,
-          pointerEvents: 'none',
-          left: 0,
-          top: 0,
-          position: 'fixed',
-          zIndex: 9999,
-          transform: 'translate(-50%, -50%)',
-          width: '8px',
-          height: '8px',
-          borderRadius: '50%',
-          backgroundColor: '#06b6d4',
-          boxShadow: '0 0 10px 4px rgba(6, 182, 212, 0.7)',
-        }}
-        className="hidden md:block"
-      />
-      {/* Custom Cursor Outline */}
-      <motion.div
-        style={{
-          x: outlineX,
-          y: outlineY,
-          pointerEvents: 'none',
-          left: 0,
-          top: 0,
-          position: 'fixed',
-          zIndex: 9998,
-          transform: 'translate(-50%, -50%)',
-          width: '30px',
-          height: '30px',
-          borderRadius: '50%',
-          border: '2px solid #0891b2',
-          opacity: 0.5,
-        }}
-        className="hidden md:block"
-      />
-      {/* Header Section */}
-      <header className="sticky top-0 z-50 flex w-full items-center justify-between px-4 py-0 md:px-8 md:py-0 bg-transparent backdrop-blur-[3px] pt-4 md:pt-6 mb-0">
-        <Link href="/" passHref>
-          <Image
-            src="/logo/cuklis-logo-putih.png"
-            alt="Lauv Logo"
-            width={70}
-            height={70}
-            className="m-1 md:m-1 transition-all duration-300 hover:scale-150 hover:rotate-10 hover:brightness-125"
-          />
-        </Link>
-
-        <div className="hidden md:block font-medium" style={{ height: '70px', width: '500px', position: 'relative' }}>
-          <GooeyNav
-            items={items}
-            particleCount={15}
-            particleDistances={[90, 10]}
-            particleR={100}
-            initialActiveIndex={activeIndex !== -1 ? activeIndex : 0}
-            animationTime={600}
-            timeVariance={300}
-            colors={[1, 2, 3, 1, 2, 3, 1, 4]}
-          />
-        </div>
-
-        <button
-          className="md:hidden text-white p-2 focus:outline-none"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle mobile menu"
-        >
-          <div className="w-6 h-0.5 bg-white mb-1.5 transition-all duration-300 ease-in-out"></div>
-          <div className="w-6 h-0.5 bg-white mb-1.5 transition-all duration-300 ease-in-out"></div>
-          <div className="w-6 h-0.5 bg-white transition-all duration-300 ease-in-out"></div>
-        </button>
-      </header>
-
-      {/* Mobile menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-transparent backdrop-blur-[10px] pt-10 fixed top-[72px] sm:top-[80px] md:top-[96px] right-0 left-0 z-40 p-4 sm:p-5 overflow-y-auto h-[calc(100vh_-_72px)] sm:h-[calc(100vh_-_80px)] md:h-[calc(100vh_-_96px)]">
-          <nav className="flex flex-col space-y-4">
-            {items.map((item, index) => (
-              <Link
-                key={index}
-                href={item.href}
-                className="text-white hover:text-gray-300 py-2 px-4 font-medium text-base sm:text-lg"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
-      {/* End Header Section */}
-
-      {children}
-
-      {/* Sticky Social Media Container */}
-      <div className="fixed bottom-4 right-4 md:bottom-8 md:right-8 z-50 bg-black/60 border border-white/[.30] border-dashed rounded-full p-2 md:p-4 flex flex-col items-center space-y-7 md:space-y-5">
-        {socialLinks.map((link) => (
-          <Link
-            key={link.platform}
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-transform duration-200 hover:scale-110"
-          >
-            <Image
-              src={link.iconPath}
-              alt={`${link.platform} icon`}
-              width={20}
-              height={20}
-              className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 object-contain"
-            />
-          </Link>
-        ))}
-      </div>
-      {/* End Sticky Social Media Container */}
-    </div>
-  );
+  return <PublicChrome pathname={pathname}>{children}</PublicChrome>;
 }
