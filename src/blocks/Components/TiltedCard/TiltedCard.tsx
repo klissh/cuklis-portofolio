@@ -5,7 +5,7 @@
 'use client';
 
 import type { SpringOptions } from "framer-motion";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 
@@ -64,9 +64,25 @@ export default function TiltedCard({
 	});
 
 	const [lastY, setLastY] = useState(0);
+	const finePointerRef = useRef(false);
+
+	useEffect(() => {
+		const pointerMq = window.matchMedia("(pointer: fine)");
+		const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const sync = () => {
+			finePointerRef.current = pointerMq.matches && !motionMq.matches;
+		};
+		sync();
+		pointerMq.addEventListener("change", sync);
+		motionMq.addEventListener("change", sync);
+		return () => {
+			pointerMq.removeEventListener("change", sync);
+			motionMq.removeEventListener("change", sync);
+		};
+	}, []);
 
 	function handleMouse(e: React.MouseEvent<HTMLElement>) {
-		if (!ref.current) return;
+		if (!ref.current || !finePointerRef.current) return;
 
 		const rect = ref.current.getBoundingClientRect();
 		const offsetX = e.clientX - rect.left - rect.width / 2;
@@ -87,6 +103,7 @@ export default function TiltedCard({
 	}
 
 	function handleMouseEnter() {
+		if (!finePointerRef.current) return;
 		scale.set(scaleOnHover);
 		opacity.set(1);
 	}
@@ -102,7 +119,7 @@ export default function TiltedCard({
 	return (
 		<figure
 			ref={ref}
-			className={`relative [perspective:800px] flex flex-col items-center justify-center ${
+			className={`relative [perspective:800px] touch-pan-y flex flex-col items-center justify-center ${
 				className || "w-full h-full"
 			}`}
 			style={
@@ -141,7 +158,7 @@ export default function TiltedCard({
 					src={imageSrc}
 					alt={altText}
 					fill
-					sizes="(max-width: 768px) 280px, 400px"
+					sizes="(max-width: 640px) 280px, (max-width: 1024px) 320px, 380px"
 					priority={priority}
 					className="object-cover rounded-[15px] [transform:translateZ(0)]"
 				/>

@@ -56,6 +56,11 @@
   border-right-width: 2px;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -107,23 +112,6 @@ dialog.cert-dialog::backdrop {
 }
 
 /* Lightweight Dual Opposite Marquee & Intro Loader Keyframes */
-.marquee-mask {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 10%,
-    black 90%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 10%,
-    black 90%,
-    transparent 100%
-  );
-}
-
 @keyframes marquee-rtl {
   from {
     transform: translate3d(0, 0, 0);

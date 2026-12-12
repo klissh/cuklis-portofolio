@@ -112,7 +112,7 @@ function PublicChrome({
           <Link
             href="/#home"
             aria-label="Back to home"
-            className="rounded-xl p-1 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            className="shrink-0 rounded-xl p-1 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <Image
               src="/logo/cuklis-logo-putih.png"
@@ -126,7 +126,7 @@ function PublicChrome({
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1 backdrop-blur-md bg-black/70 border border-white/10 rounded-full px-3 py-2 shadow-lg shadow-black/40"
+            className="hidden lg:flex items-center gap-1 xl:gap-1.5 backdrop-blur-md bg-black/70 border border-white/10 rounded-full px-3 py-2 shadow-lg shadow-black/40"
           >
             {navItems.map((item) => {
               const isActive = pathname === '/' && activeSection === item.id;
@@ -135,7 +135,7 @@ function PublicChrome({
                   key={item.id}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                  className={`whitespace-nowrap px-3.5 xl:px-4 py-1.5 min-h-[40px] flex items-center rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                     isActive
                       ? 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/30'
                       : 'text-zinc-300 hover:text-white hover:bg-white/[0.06] border border-transparent'
@@ -148,11 +148,11 @@ function PublicChrome({
           </nav>
 
           {/* Spacer on desktop to balance logo width, hamburger button on mobile */}
-          <div className="hidden md:block w-11" aria-hidden="true" />
+          <div className="hidden lg:block w-11 shrink-0" aria-hidden="true" />
 
           <button
             type="button"
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full backdrop-blur-md bg-black/70 border border-white/10 text-zinc-100 hover:border-cyan-400/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full backdrop-blur-md bg-black/70 border border-white/10 text-zinc-100 hover:border-cyan-400/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
@@ -183,7 +183,7 @@ function PublicChrome({
       <div
         id="mobile-nav-drawer"
         aria-hidden={!mobileMenuOpen}
-        className={`md:hidden fixed inset-x-0 top-[72px] z-40 bg-[#06080a]/95 backdrop-blur-md border-b border-white/10 transition-all duration-200 ${
+        className={`lg:hidden fixed inset-x-0 top-[76px] z-40 bg-[#06080a]/95 backdrop-blur-md border-b border-white/10 transition-all duration-200 ${
           mobileMenuOpen
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 -translate-y-2 pointer-events-none'
@@ -199,7 +199,7 @@ function PublicChrome({
                 tabIndex={mobileMenuOpen ? 0 : -1}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`px-4 py-3 rounded-xl text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                className={`min-h-[44px] flex items-center px-4 py-3 rounded-xl text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   isActive
                     ? 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/30'
                     : 'text-zinc-200 hover:text-white hover:bg-white/[0.06]'
@@ -215,7 +215,7 @@ function PublicChrome({
       {children}
 
       {/* Sticky Social Media Links */}
-      <div className="hidden sm:flex fixed bottom-6 right-6 z-40 bg-[#06080a]/80 backdrop-blur-md border border-white/15 rounded-full p-2.5 flex-col items-center gap-4 shadow-lg shadow-black/50">
+      <div className="hidden lg:flex fixed bottom-6 right-6 z-40 bg-[#06080a]/80 backdrop-blur-md border border-white/15 rounded-full p-2.5 flex-col items-center gap-4 shadow-lg shadow-black/50">
         {socialLinks.map((link) => (
           <Link
             key={link.platform}
