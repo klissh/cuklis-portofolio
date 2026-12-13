@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 
 import BlurText from "@/blocks/TextAnimations/BlurText/BlurText";
@@ -12,6 +12,12 @@ import ProjectCard from "@/components/ProjectCard";
 import CertificateCard from "@/components/CertificateCard";
 import TechStackSection from "@/components/TechStackSection";
 import ContactModal from "@/components/ContactModal";
+import Magnetic from "@/components/Magnetic";
+import ScrollStatement from "@/components/ScrollStatement";
+import {
+  INTRO_REVEAL_EVENT,
+  INTRO_SESSION_KEY,
+} from "@/components/IntroLoader";
 import type { PortfolioData } from "@/lib/portfolioData";
 import { isSafeHttpUrl } from "@/utils/urlValidation";
 
@@ -27,6 +33,9 @@ const DEFAULT_ROLES = [
 ];
 const MARQUEE_ITEMS = Array.from({ length: 16 }, () => "SCROLL-DOWN •");
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export default function HomeClient({
   profile,
   titles,
@@ -40,6 +49,41 @@ export default function HomeClient({
   const [showAllCertificates, setShowAllCertificates] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [heroStage, setHeroStage] = useState<"visible" | "waiting" | "revealed">(
+    "visible"
+  );
+
+  useIsomorphicLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    try {
+      if (sessionStorage.getItem(INTRO_SESSION_KEY) === "1") {
+        return;
+      }
+    } catch {
+      return;
+    }
+
+    if (window.__cuklisIntroStatus !== "showing") {
+      return;
+    }
+
+    setHeroStage("waiting");
+
+    const reveal = () => {
+      setHeroStage("revealed");
+    };
+
+    window.addEventListener(INTRO_REVEAL_EVENT, reveal, { once: true });
+    const failsafeTimer = window.setTimeout(reveal, 2200);
+
+    return () => {
+      window.removeEventListener(INTRO_REVEAL_EVENT, reveal);
+      window.clearTimeout(failsafeTimer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!copiedEmail) return;
@@ -92,6 +136,16 @@ export default function HomeClient({
     ? certificates
     : certificates.slice(0, 9);
 
+  const heroEntranceClass =
+    heroStage === "waiting"
+      ? "opacity-0 translate-y-4"
+      : heroStage === "revealed"
+      ? "opacity-100 translate-y-0 transition-[transform,opacity] duration-[580ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+      : "opacity-100 translate-y-0";
+
+  const heroDelay = (ms: number) =>
+    heroStage === "revealed" ? { transitionDelay: `${ms}ms` } : undefined;
+
   return (
     <>
       <main
@@ -112,31 +166,46 @@ export default function HomeClient({
 
           <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <h1
-              className="text-center font-extrabold tracking-tight leading-tight text-white max-w-full break-words"
-              style={{ fontSize: "clamp(1.85rem, 4.6vw, 4.5rem)" }}
+              className={`text-center font-extrabold tracking-tight leading-tight text-white max-w-full break-words ${heroEntranceClass}`}
+              style={{
+                fontSize: "clamp(1.85rem, 4.6vw, 4.5rem)",
+                ...(heroStage === "revealed" ? { transitionDelay: "40ms" } : {}),
+              }}
             >
               {profile?.name || "Muhammad Muhibuddin Mukhlish"}
             </h1>
 
-            <TrueFocus items={heroRoles} />
+            <div
+              className={`w-full flex justify-center ${heroEntranceClass}`}
+              style={heroDelay(130)}
+            >
+              <TrueFocus items={heroRoles} />
+            </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="#projects"
-                className="inline-flex items-center justify-center min-h-[44px] rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 px-6 py-2.5 text-xs sm:text-sm font-medium text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-              >
-                View Projects
-              </a>
+            <div
+              className={`mt-8 flex flex-wrap items-center justify-center gap-3 ${heroEntranceClass}`}
+              style={heroDelay(220)}
+            >
+              <Magnetic>
+                <a
+                  href="#projects"
+                  className="inline-flex items-center justify-center min-h-[44px] rounded-full border border-cyan-400/35 bg-cyan-400/10 hover:bg-cyan-400/20 px-6 py-2.5 text-xs sm:text-sm font-medium text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                  View Projects
+                </a>
+              </Magnetic>
 
               {hasSafeCvUrl && profile?.cv_url && (
-                <a
-                  href={profile.cv_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/30 px-6 py-2.5 text-xs sm:text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                >
-                  Download CV <span aria-hidden="true">↗</span>
-                </a>
+                <Magnetic>
+                  <a
+                    href={profile.cv_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/30 px-6 py-2.5 text-xs sm:text-sm font-medium text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  >
+                    Download CV <span aria-hidden="true">↗</span>
+                  </a>
+                </Magnetic>
               )}
             </div>
           </div>
@@ -145,7 +214,8 @@ export default function HomeClient({
           <a
             href="#about"
             aria-label="Scroll down to About section"
-            className="group relative z-10 w-full block overflow-hidden py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            className={`group relative z-10 w-full block overflow-hidden py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${heroEntranceClass}`}
+            style={heroDelay(310)}
           >
             <div className="flex flex-col gap-1.5 select-none font-mono text-xs sm:text-sm md:text-base font-bold tracking-[0.2em] text-cyan-300/85 group-hover:text-cyan-200 transition-colors">
               <div className="flex w-max marquee-track-ltr">
@@ -182,6 +252,8 @@ export default function HomeClient({
             </div>
           </a>
         </section>
+
+        <ScrollStatement text={profile?.bio} />
 
         {/* About Me Section */}
         <section
@@ -531,13 +603,15 @@ export default function HomeClient({
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <button
-                type="button"
-                onClick={() => setContactModalOpen(true)}
-                className="inline-flex items-center justify-center min-h-[44px] bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-              >
-                Send Email
-              </button>
+              <Magnetic>
+                <button
+                  type="button"
+                  onClick={() => setContactModalOpen(true)}
+                  className="inline-flex items-center justify-center min-h-[44px] bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold px-6 py-3 rounded-full text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                >
+                  Send Email
+                </button>
+              </Magnetic>
 
               <button
                 type="button"

@@ -1,66 +1,104 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import Image from "next/image";
 
-const INTRO_SESSION_KEY = "cuklis_intro_seen";
+export const INTRO_SESSION_KEY = "cuklis_intro_seen";
+export const INTRO_REVEAL_EVENT = "cuklis:intro-reveal";
+export type IntroStatus = "showing" | "revealing" | "done";
+
+declare global {
+  interface Window {
+    __cuklisIntroStatus?: IntroStatus;
+  }
+}
+
+const BLADE_INDICES = [0, 1, 2, 3, 4, 5, 6] as const;
+const HOLD_MS = 1050;
+const EXIT_COMPLETE_MS = 670;
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function IntroLoader() {
   const [phase, setPhase] = useState<"idle" | "showing" | "exiting">("idle");
-  const exitTimerRef = useRef<number>(0);
+  const holdTimerRef = useRef<number>(0);
   const doneTimerRef = useRef<number>(0);
+  const exitingRef = useRef(false);
 
-  const dismiss = useCallback(() => {
-    window.clearTimeout(exitTimerRef.current);
+  const triggerExit = useCallback(() => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+
+    window.clearTimeout(holdTimerRef.current);
     window.clearTimeout(doneTimerRef.current);
-    try {
-      sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-    } catch {
-      // Ignore storage access errors in private browsing modes
-    }
+
+    window.__cuklisIntroStatus = "revealing";
+    window.dispatchEvent(new CustomEvent(INTRO_REVEAL_EVENT));
     setPhase("exiting");
+
     doneTimerRef.current = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+      } catch {
+        // Ignore storage access errors in private browsing modes
+      }
+      window.__cuklisIntroStatus = "done";
       setPhase("idle");
-    }, 420);
+    }, EXIT_COMPLETE_MS);
   }, []);
 
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
+  useIsomorphicLayoutEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
+    let alreadySeen = false;
     try {
-      if (sessionStorage.getItem(INTRO_SESSION_KEY) === "1") {
-        return;
-      }
+      alreadySeen = sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
     } catch {
+      alreadySeen = true;
+    }
+
+    if (prefersReducedMotion || alreadySeen) {
+      window.__cuklisIntroStatus = "done";
+      window.dispatchEvent(new CustomEvent(INTRO_REVEAL_EVENT));
       return;
     }
 
+    exitingRef.current = false;
+    window.__cuklisIntroStatus = "showing";
     setPhase("showing");
 
-    exitTimerRef.current = window.setTimeout(() => {
-      dismiss();
-    }, 680);
+    holdTimerRef.current = window.setTimeout(() => {
+      triggerExit();
+    }, HOLD_MS);
 
     return () => {
-      window.clearTimeout(exitTimerRef.current);
+      window.clearTimeout(holdTimerRef.current);
       window.clearTimeout(doneTimerRef.current);
+      exitingRef.current = false;
     };
-  }, [dismiss]);
+  }, [triggerExit]);
 
   useEffect(() => {
     if (phase === "idle") return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        dismiss();
+        triggerExit();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [phase, dismiss]);
+  }, [phase, triggerExit]);
 
   if (phase === "idle") return null;
 
@@ -68,14 +106,44 @@ export default function IntroLoader() {
     <div
       role="presentation"
       aria-hidden="true"
-      onClick={dismiss}
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#06080a] cursor-pointer transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        phase === "exiting"
-          ? "-translate-y-full opacity-0 pointer-events-none"
-          : "translate-y-0 opacity-100"
+      onClick={triggerExit}
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden ${
+        phase === "exiting" ? "pointer-events-none" : "cursor-pointer"
       }`}
     >
-      <div className="flex flex-col items-center gap-5 px-6">
+      <div className="absolute inset-0 grid grid-cols-7 pointer-events-none">
+        {BLADE_INDICES.map((index) => {
+          const delayMs = phase === "exiting" ? Math.abs(index - 3) * 45 : 0;
+          return (
+            <div
+              key={index}
+              className="h-full w-full border-r border-white/[0.04] last:border-r-0 border-b border-cyan-400/45 will-change-transform"
+              style={{
+                background:
+                  index % 2 === 0
+                    ? "linear-gradient(180deg, #06080a 0%, #090d12 94%, rgba(34, 211, 238, 0.14) 100%)"
+                    : "linear-gradient(180deg, #070a0e 0%, #090d12 94%, rgba(34, 211, 238, 0.18) 100%)",
+                transform:
+                  phase === "exiting"
+                    ? "translate3d(0, -100%, 0)"
+                    : "translate3d(0, 0, 0)",
+                transitionProperty: "transform",
+                transitionDuration: "520ms",
+                transitionTimingFunction: "cubic-bezier(0.76, 0, 0.24, 1)",
+                transitionDelay: `${delayMs}ms`,
+              }}
+            />
+          );
+        })}
+      </div>
+
+      <div
+        className={`relative z-10 flex flex-col items-center gap-4 px-6 text-center transition-[transform,opacity] duration-[220ms] ease-out will-change-transform ${
+          phase === "exiting"
+            ? "-translate-y-3 opacity-0"
+            : "translate-y-0 opacity-100"
+        }`}
+      >
         <Image
           src="/logo/cuklis-logo-putih.png"
           alt=""
@@ -84,11 +152,14 @@ export default function IntroLoader() {
           priority
           className="intro-logo h-16 w-16 sm:h-[72px] sm:w-[72px] object-contain"
         />
-        <div className="h-[2px] w-44 overflow-hidden rounded-full bg-white/10">
-          <span className="intro-beam block h-full w-full origin-left bg-gradient-to-r from-cyan-500 via-cyan-300 to-cyan-400" />
+        <div className="h-[2px] w-44 sm:w-52 overflow-hidden rounded-full bg-white/10">
+          <span className="intro-beam block h-full w-full origin-left bg-gradient-to-r from-cyan-500 via-cyan-300 to-cyan-400 will-change-transform" />
         </div>
-        <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-zinc-400">
+        <p className="intro-text font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-zinc-300">
           MUHAMMAD MUHIBUDDIN MUKHLISH
+        </p>
+        <p className="intro-text font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.34em] text-cyan-400/75">
+          PORTFOLIO · 2026
         </p>
       </div>
     </div>
