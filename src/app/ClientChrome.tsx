@@ -140,6 +140,9 @@ function PublicChrome({
 
   return (
     <div className="bg-[#06080a] text-zinc-100 min-h-screen flex flex-col">
+      <noscript>
+        <style>{'.intro-loader-root{display:none!important;}'}</style>
+      </noscript>
       <IntroLoader />
 
       <div
