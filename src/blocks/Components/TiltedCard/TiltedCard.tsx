@@ -180,6 +180,16 @@ export default function TiltedCard({
 				/>
 
 				{showPixelBorder && (
+					<div
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 z-[1] overflow-hidden rounded-[18px]"
+					>
+						<div className="absolute inset-x-0 bottom-0 h-[20%] bg-gradient-to-t from-[#06080a]/85 via-[#06080a]/25 to-transparent" />
+						<div className="absolute inset-0 rounded-[18px] shadow-[inset_0_0_24px_rgba(6,8,10,0.65)] ring-1 ring-inset ring-white/10" />
+					</div>
+				)}
+
+				{showPixelBorder && (
 					<PixelBorderGlow isHovered={isHovered} borderRadius={18} />
 				)}
 

@@ -191,60 +191,49 @@ dialog.cert-dialog::backdrop {
 }
 
 @keyframes intro-clip-reveal {
-  from {
+  0% {
     clip-path: inset(0 100% 0 0);
-    opacity: 0.94;
   }
-  to {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
+  100% {
+    clip-path: inset(0 0% 0 0);
   }
 }
 
-@keyframes intro-cursor-sweep-1 {
+@keyframes intro-cursor-move {
   0% {
     transform: translate3d(-100%, 0, 0);
-    opacity: 1;
-  }
-  92% {
-    transform: translate3d(0%, 0, 0);
-    opacity: 1;
   }
   100% {
     transform: translate3d(0%, 0, 0);
-    opacity: 0;
   }
 }
 
-@keyframes intro-cursor-sweep-2 {
-  0% {
-    transform: translate3d(-100%, 0, 0);
-    opacity: 0;
-  }
-  5% {
-    transform: translate3d(-100%, 0, 0);
+@keyframes intro-cursor-1-vis {
+  0%,
+  96% {
     opacity: 1;
-  }
-  64% {
-    transform: translate3d(0%, 0, 0);
-    opacity: 1;
-  }
-  82% {
-    transform: translate3d(0%, 0, 0);
-    opacity: 0.25;
   }
   100% {
-    transform: translate3d(0%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes intro-cursor-2-vis {
+  0% {
+    opacity: 0;
+  }
+  1%,
+  100% {
     opacity: 1;
   }
 }
 
-@keyframes intro-hint-in {
-  from {
-    opacity: 0;
-  }
-  to {
+@keyframes intro-cursor-blink {
+  0% {
     opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -273,23 +262,29 @@ dialog.cert-dialog::backdrop {
 }
 
 .intro-reveal-1 {
-  animation: intro-clip-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: intro-clip-reveal 1050ms linear 0ms both;
 }
 
-.intro-cursor-1 {
-  animation: intro-cursor-sweep-1 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.intro-carrier-1 {
+  animation: intro-cursor-move 1050ms linear 0ms both;
+}
+
+.intro-bar-1 {
+  animation: intro-cursor-1-vis 1060ms linear 0ms forwards;
 }
 
 .intro-reveal-2 {
-  animation: intro-clip-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) 570ms both;
+  animation: intro-clip-reveal 700ms linear 950ms both;
 }
 
-.intro-cursor-2 {
-  animation: intro-cursor-sweep-2 550ms cubic-bezier(0.22, 1, 0.36, 1) 570ms both;
+.intro-carrier-2 {
+  animation: intro-cursor-move 700ms linear 950ms both;
 }
 
-.intro-hint {
-  animation: intro-hint-in 400ms ease-out 350ms both;
+.intro-bar-2 {
+  animation:
+    intro-cursor-2-vis 700ms linear 950ms both,
+    intro-cursor-blink 520ms steps(2, start) 1650ms infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -305,9 +300,10 @@ dialog.cert-dialog::backdrop {
   .intro-edge-sweep,
   .intro-reveal-1,
   .intro-reveal-2,
-  .intro-cursor-1,
-  .intro-cursor-2,
-  .intro-hint {
+  .intro-carrier-1,
+  .intro-carrier-2,
+  .intro-bar-1,
+  .intro-bar-2 {
     animation: none;
     clip-path: none;
   }
