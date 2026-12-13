@@ -19,16 +19,16 @@ interface PerimeterBuffers {
 }
 
 const CELL_STEP = 4;
-const PIXEL_SIZE = 2.65;
-const PERIMETER_BAND = 20;
+const PIXEL_SIZE = 2.75;
+const PERIMETER_BAND = 24;
 const TARGET_FRAME_MS = 1000 / 35;
-const ORBIT_SPEED = 0.2; // 1 revolution every 5.0 seconds
-const PRIMARY_TAIL = 0.215;
-const PRIMARY_NOSE = 0.025;
-const ECHO_TAIL = 0.14;
-const ECHO_NOSE = 0.02;
+const ORBIT_SPEED = 0.21; // 1 full orbit in ~4.76s
+const PRIMARY_TRAIL = 0.3;
+const PRIMARY_LEAD = 0.035;
+const ECHO_TRAIL = 0.18;
+const ECHO_LEAD = 0.025;
+const RIM_ARC_LEN = 0.18;
 
-// Locked Cuklis Cyan/Teal/Sky/Ice-White palette
 const COLOR_WHITE = "#ffffff";
 const COLOR_ICE = "#e0f2fe";
 const COLOR_CYAN = "#22d3ee";
@@ -72,39 +72,47 @@ function perimeterUFromPoint(
   height: number,
   r: number
 ): number {
-  const wEdge = Math.max(0, width - 2 * r);
-  const hEdge = Math.max(0, height - 2 * r);
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const bx = Math.max(0, hw - r);
+  const by = Math.max(0, hh - r);
+  const sw = 2 * bx;
+  const sh = 2 * by;
   const arc = 0.5 * Math.PI * r;
-  const total = 2 * wEdge + 2 * hEdge + 4 * arc;
+  const total = 2 * sw + 2 * sh + 4 * arc;
   if (total <= 0) return 0;
 
+  const dx = cx - hw;
+  const dy = cy - hh;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+
   let s = 0;
-  if (cx >= r && cx <= width - r) {
-    s =
-      cy <= height * 0.5
-        ? cx - r
-        : wEdge + arc + hEdge + arc + (width - r - cx);
-  } else if (cy >= r && cy <= height - r) {
-    s =
-      cx > width * 0.5
-        ? wEdge + arc + (cy - r)
-        : 2 * wEdge + 3 * arc + hEdge + (height - r - cy);
-  } else if (cx > width - r && cy < r) {
-    const ang = Math.atan2(cy - r, cx - (width - r));
-    const t = Math.max(0, Math.min(1, (ang + Math.PI * 0.5) / (Math.PI * 0.5)));
-    s = wEdge + t * arc;
-  } else if (cx > width - r && cy > height - r) {
-    const ang = Math.atan2(cy - (height - r), cx - (width - r));
-    const t = Math.max(0, Math.min(1, ang / (Math.PI * 0.5)));
-    s = wEdge + arc + hEdge + t * arc;
-  } else if (cx < r && cy > height - r) {
-    const ang = Math.atan2(cy - (height - r), cx - r);
-    const t = Math.max(0, Math.min(1, (ang - Math.PI * 0.5) / (Math.PI * 0.5)));
-    s = 2 * wEdge + 2 * arc + hEdge + t * arc;
+  if (ax > bx && ay > by) {
+    // Corner Voronoi sectors
+    if (dx >= 0 && dy < 0) {
+      const theta = Math.atan2(dy + by, dx - bx);
+      const t = Math.max(0, Math.min(1, (theta + Math.PI * 0.5) / (Math.PI * 0.5)));
+      s = sw + t * arc;
+    } else if (dx >= 0 && dy >= 0) {
+      const theta = Math.atan2(dy - by, dx - bx);
+      const t = Math.max(0, Math.min(1, theta / (Math.PI * 0.5)));
+      s = sw + arc + sh + t * arc;
+    } else if (dx < 0 && dy >= 0) {
+      const theta = Math.atan2(dy - by, dx + bx);
+      const t = Math.max(0, Math.min(1, (theta - Math.PI * 0.5) / (Math.PI * 0.5)));
+      s = 2 * sw + 2 * arc + sh + t * arc;
+    } else {
+      const theta = Math.atan2(dy + by, dx + bx);
+      const t = Math.max(0, Math.min(1, (theta + Math.PI) / (Math.PI * 0.5)));
+      s = 2 * sw + 3 * arc + 2 * sh + t * arc;
+    }
+  } else if (ax <= bx && (ay > by || hh - ay <= hw - ax)) {
+    // Top or Bottom straight edges
+    s = dy < 0 ? dx + bx : sw + arc + sh + arc + (bx - dx);
   } else {
-    const ang = Math.atan2(cy - r, cx - r);
-    const t = Math.max(0, Math.min(1, (ang + Math.PI) / (Math.PI * 0.5)));
-    s = 2 * wEdge + 3 * arc + 2 * hEdge + t * arc;
+    // Right or Left straight edges
+    s = dx >= 0 ? sw + arc + (dy + by) : 2 * sw + 3 * arc + sh + (by - dy);
   }
 
   return fract(s / total);
@@ -114,39 +122,46 @@ function pointAtPerimeterU(
   u: number,
   width: number,
   height: number,
-  r: number
+  r: number,
+  inset = 0
 ): [number, number] {
-  const wEdge = Math.max(0, width - 2 * r);
-  const hEdge = Math.max(0, height - 2 * r);
-  const arc = 0.5 * Math.PI * r;
-  const total = 2 * wEdge + 2 * hEdge + 4 * arc;
+  const iw = Math.max(2, width - inset * 2);
+  const ih = Math.max(2, height - inset * 2);
+  const ir = Math.max(1, Math.min(r - inset, iw * 0.5, ih * 0.5));
+  const sw = Math.max(0, iw - 2 * ir);
+  const sh = Math.max(0, ih - 2 * ir);
+  const arc = 0.5 * Math.PI * ir;
+  const total = 2 * sw + 2 * sh + 4 * arc;
   let s = fract(u) * total;
 
-  if (s <= wEdge) return [r + s, 0];
-  s -= wEdge;
+  if (s <= sw) return [inset + ir + s, inset];
+  s -= sw;
   if (s <= arc) {
     const ang = -Math.PI * 0.5 + (s / (arc || 1)) * (Math.PI * 0.5);
-    return [width - r + Math.cos(ang) * r, r + Math.sin(ang) * r];
+    return [inset + iw - ir + Math.cos(ang) * ir, inset + ir + Math.sin(ang) * ir];
   }
   s -= arc;
-  if (s <= hEdge) return [width, r + s];
-  s -= hEdge;
+  if (s <= sh) return [inset + iw, inset + ir + s];
+  s -= sh;
   if (s <= arc) {
     const ang = (s / (arc || 1)) * (Math.PI * 0.5);
-    return [width - r + Math.cos(ang) * r, height - r + Math.sin(ang) * r];
+    return [
+      inset + iw - ir + Math.cos(ang) * ir,
+      inset + ih - ir + Math.sin(ang) * ir,
+    ];
   }
   s -= arc;
-  if (s <= wEdge) return [width - r - s, height];
-  s -= wEdge;
+  if (s <= sw) return [inset + iw - ir - s, inset + ih];
+  s -= sw;
   if (s <= arc) {
     const ang = Math.PI * 0.5 + (s / (arc || 1)) * (Math.PI * 0.5);
-    return [r + Math.cos(ang) * r, height - r + Math.sin(ang) * r];
+    return [inset + ir + Math.cos(ang) * ir, inset + ih - ir + Math.sin(ang) * ir];
   }
   s -= arc;
-  if (s <= hEdge) return [0, height - r - s];
-  s -= hEdge;
+  if (s <= sh) return [inset, inset + ih - ir - s];
+  s -= sh;
   const ang = Math.PI + (s / (arc || 1)) * (Math.PI * 0.5);
-  return [r + Math.cos(ang) * r, r + Math.sin(ang) * r];
+  return [inset + ir + Math.cos(ang) * ir, inset + ir + Math.sin(ang) * ir];
 }
 
 function buildPerimeterBuffers(
@@ -203,7 +218,7 @@ function buildPerimeterBuffers(
       tempY.push(y);
       tempU.push(perimeterUFromPoint(cx, cy, width, height, r));
       tempD.push(distFromEdge);
-      tempDither.push(bayer * 0.55 + h1 * 0.45);
+      tempDither.push(bayer * 0.58 + h1 * 0.42);
       tempPhase.push(h1 * Math.PI * 2);
       tempColor.push(h2);
     }
@@ -221,14 +236,62 @@ function buildPerimeterBuffers(
   };
 }
 
-function cometEnvelope(lag: number, tailLen: number, noseLen: number): number {
-  if (lag <= tailLen) {
-    return Math.pow(1 - lag / tailLen, 1.45);
+function cometArcEnergy(
+  headU: number,
+  cellU: number,
+  trailLen: number,
+  leadLen: number
+): { energy: number; isHead: boolean } {
+  const trailDist = (headU - cellU + 1) % 1;
+  if (trailDist <= trailLen) {
+    return {
+      energy: Math.pow(1 - trailDist / trailLen, 1.35),
+      isHead: trailDist <= 0.055,
+    };
   }
-  if (lag >= 1 - noseLen) {
-    return Math.pow(1 - (1 - lag) / noseLen, 1.8);
+  const leadDist = (cellU - headU + 1) % 1;
+  if (leadDist <= leadLen) {
+    return {
+      energy: Math.pow(1 - leadDist / leadLen, 1.65),
+      isHead: true,
+    };
   }
-  return 0;
+  return { energy: 0, isHead: false };
+}
+
+function drawRimArc(
+  ctx: CanvasRenderingContext2D,
+  headU: number,
+  arcLen: number,
+  width: number,
+  height: number,
+  r: number,
+  intensity: number
+) {
+  const segments = 18;
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = "round";
+
+  for (let s = 0; s < segments; s += 1) {
+    const t0 = s / segments;
+    const t1 = (s + 1) / segments;
+    const u0 = fract(headU - arcLen * (1 - t0));
+    const u1 = fract(headU - arcLen * (1 - t1));
+    const [x0, y0] = pointAtPerimeterU(u0, width, height, r, 0.75);
+    const [x1, y1] = pointAtPerimeterU(u1, width, height, r, 0.75);
+
+    const alpha = Math.pow(t1, 1.8) * 0.85 * intensity;
+    if (alpha <= 0.01) continue;
+
+    ctx.strokeStyle =
+      t1 > 0.82
+        ? `rgba(224, 242, 254, ${alpha.toFixed(3)})`
+        : `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
 }
 
 export default function PixelBorderGlow({
@@ -257,8 +320,8 @@ export default function PixelBorderGlow({
     let height = 0;
     let rafId = 0;
     let lastDrawTime = 0;
-    let simTime = 0.65;
-    let hoverBoost = hoveredRef.current ? 1.22 : 1.0;
+    let simTime = 0.72;
+    let hoverBoost = hoveredRef.current ? 1.24 : 1.0;
 
     let buffers: PerimeterBuffers = {
       count: 0,
@@ -290,22 +353,26 @@ export default function PixelBorderGlow({
       if (width <= 0 || height <= 0 || buffers.count === 0) return;
       ctx.clearRect(0, 0, width, height);
 
-      const targetBoost = hoveredRef.current ? 1.22 : 1.0;
+      const targetBoost = hoveredRef.current ? 1.24 : 1.0;
       hoverBoost += (targetBoost - hoverBoost) * 0.16;
 
       const headU = fract(t * ORBIT_SPEED);
       const echoU = fract(headU + 0.5);
       const r = Math.min(borderRadius, width * 0.5, height * 0.5);
 
-      // Single soft radial gradient at comet head (no ctx.shadowBlur)
-      const [hx, hy] = pointAtPerimeterU(headU, width, height, r);
-      const glowRadius = 38 * hoverBoost;
+      // 1. Optical head aura + synchronized rim light arc (NO ctx.shadowBlur)
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      const [hx, hy] = pointAtPerimeterU(headU, width, height, r, 0.75);
+      const glowRadius = 46 * hoverBoost;
       const headGlow = ctx.createRadialGradient(hx, hy, 0, hx, hy, glowRadius);
       headGlow.addColorStop(
         0,
-        `rgba(34, 211, 238, ${(0.22 * hoverBoost).toFixed(3)})`
+        `rgba(224, 242, 254, ${(0.28 * Math.min(1.15, hoverBoost)).toFixed(3)})`
       );
-      headGlow.addColorStop(0.45, "rgba(45, 212, 191, 0.07)");
+      headGlow.addColorStop(0.32, "rgba(34, 211, 238, 0.16)");
+      headGlow.addColorStop(0.68, "rgba(45, 212, 191, 0.05)");
       headGlow.addColorStop(1, "rgba(6, 8, 10, 0)");
       ctx.fillStyle = headGlow;
       ctx.fillRect(
@@ -315,6 +382,18 @@ export default function PixelBorderGlow({
         glowRadius * 2
       );
 
+      drawRimArc(
+        ctx,
+        headU,
+        RIM_ARC_LEN,
+        width,
+        height,
+        r,
+        Math.min(1.2, hoverBoost)
+      );
+      drawRimArc(ctx, echoU, RIM_ARC_LEN * 0.65, width, height, r, 0.28);
+
+      // 2. Dithered pixel matrix comet + opposite reflection
       const {
         count,
         xs,
@@ -328,42 +407,41 @@ export default function PixelBorderGlow({
 
       for (let i = 0; i < count; i += 1) {
         const u = us[i];
-        const lagPrimary = fract(headU - u);
-        const primaryEnergy = cometEnvelope(
-          lagPrimary,
-          PRIMARY_TAIL,
-          PRIMARY_NOSE
-        );
+        const primary = cometArcEnergy(headU, u, PRIMARY_TRAIL, PRIMARY_LEAD);
+        const echo = cometArcEnergy(echoU, u, ECHO_TRAIL, ECHO_LEAD);
+        const echoScaled = echo.energy * 0.28;
 
-        const lagEcho = fract(echoU - u);
-        const echoEnergy =
-          cometEnvelope(lagEcho, ECHO_TAIL, ECHO_NOSE) * 0.22;
-
-        const arcEnergy = Math.max(primaryEnergy, echoEnergy);
+        const arcEnergy = Math.max(primary.energy, echoScaled);
         if (arcEnergy <= 0.01) continue;
 
         const d = ds[i];
-        const depthFactor = Math.pow(1 - d / PERIMETER_BAND, 1.55);
-        const flicker = 0.86 + 0.14 * Math.sin(t * 4.5 + twinklePhases[i]);
-        const signal = arcEnergy * depthFactor * flicker * hoverBoost;
+        const depthFactor = Math.pow(1 - d / PERIMETER_BAND, 1.45);
+        const shimmer = 0.84 + 0.16 * Math.sin(t * 4.2 + twinklePhases[i]);
+        const signal = arcEnergy * depthFactor * shimmer * hoverBoost;
 
-        const cutoff = ditherThresholds[i] * (0.28 + (d / PERIMETER_BAND) * 0.62);
+        const isDenseHead = primary.isHead && d <= 8;
+        const cutoff = isDenseHead
+          ? ditherThresholds[i] * 0.12
+          : ditherThresholds[i] * (0.24 + (d / PERIMETER_BAND) * 0.64);
         if (signal <= cutoff) continue;
 
         let color: string;
-        if (d <= 4 && primaryEnergy > 0.58) {
-          color = primaryEnergy > 0.82 ? COLOR_WHITE : COLOR_ICE;
-        } else if (d <= 12) {
-          color = colorRolls[i] < 0.64 ? COLOR_CYAN : COLOR_TEAL;
+        if (isDenseHead) {
+          color = d <= 4 && primary.energy > 0.68 ? COLOR_WHITE : COLOR_CYAN;
+        } else if (d <= 6 && primary.energy > 0.62) {
+          color = COLOR_ICE;
+        } else if (d <= 15) {
+          color = colorRolls[i] < 0.62 ? COLOR_CYAN : COLOR_TEAL;
         } else {
           color = COLOR_SKY;
         }
 
         ctx.fillStyle = color;
-        ctx.globalAlpha = Math.min(0.96, Math.max(0.14, signal * 1.18));
+        ctx.globalAlpha = Math.min(0.98, Math.max(0.16, signal * 1.22));
         ctx.fillRect(xs[i], ys[i], PIXEL_SIZE, PIXEL_SIZE);
       }
 
+      ctx.restore();
       ctx.globalAlpha = 1;
     };
 
@@ -396,7 +474,7 @@ export default function PixelBorderGlow({
       if (reducedMotion) {
         stopLoop();
         hoverBoost = 1.0;
-        drawFrame(0.65);
+        drawFrame(0.72);
         return;
       }
       if (isInView && isTabVisible && !rafId) {
@@ -408,13 +486,13 @@ export default function PixelBorderGlow({
     };
 
     syncSize();
-    drawFrame(0.65);
+    drawFrame(0.72);
 
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => {
             syncSize();
-            drawFrame(reducedMotion ? 0.65 : simTime);
+            drawFrame(reducedMotion ? 0.72 : simTime);
           })
         : null;
     resizeObserver?.observe(canvas);
@@ -457,7 +535,7 @@ export default function PixelBorderGlow({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[1] block h-full w-full rounded-[18px]"
+      className="pointer-events-none absolute inset-0 z-[2] block h-full w-full rounded-[18px]"
     />
   );
 }
