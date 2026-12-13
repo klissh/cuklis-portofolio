@@ -13,12 +13,13 @@ interface StarSpec {
   isCyan: boolean;
 }
 
-const TOTAL_STARS = 38;
-const MOBILE_STARS = 22;
-const DESKTOP_RADIALS = 18;
+const TOTAL_STARS = 46;
+const MOBILE_STARS = 24;
+const DESKTOP_RADIALS = 20;
 const MOBILE_RADIALS = 12;
-const HORIZONTAL_LINES = 14;
+const HORIZONTAL_LINES = 13;
 const HORIZON_RATIO = 0.48;
+const Z_SPEED = 0.085;
 const TARGET_FRAME_MS = 1000 / 35;
 
 function fract(x: number): number {
@@ -31,17 +32,33 @@ const STARS: StarSpec[] = Array.from({ length: TOTAL_STARS }, (_, i) => {
   const h3 = fract(Math.sin(i * 39.425 + 7.77) * 19375.319);
   const h4 = fract(Math.sin(i * 93.173 + 2.53) * 51823.741);
 
+  let nx = 0.03 + h1 * 0.94;
+  const ny = 0.03 + h2 * 0.88;
+
+  // Gently push stars away from the center text zone to avoid visual clutter
+  if (nx > 0.28 && nx < 0.72 && ny > 0.34 && ny < 0.84) {
+    nx = nx < 0.5 ? 0.05 + (nx - 0.28) * 0.95 : 0.75 + (nx - 0.5) * 0.95;
+  }
+
   return {
-    nx: 0.03 + h1 * 0.94,
-    ny: 0.04 + h2 * 0.9,
-    radius: 0.55 + h3 * 0.35,
-    baseAlpha: 0.18 + h4 * 0.32,
-    twinkleSpeed: 0.45 + h3 * 0.7,
+    nx,
+    ny,
+    radius: 0.4 + h3 * 0.4,
+    baseAlpha: 0.14 + h4 * 0.26,
+    twinkleSpeed: 0.35 + h3 * 0.55,
     twinklePhase: h1 * Math.PI * 2,
-    driftSpeed: 0.0025 + h4 * 0.0035,
-    isCyan: i % 4 === 1,
+    driftSpeed: 0.0018 + h4 * 0.0024,
+    isCyan: i % 5 === 2,
   };
 });
+
+function computeRowOpacity(z: number): number {
+  if (z <= 0.08) return 0;
+  if (z <= 0.72) {
+    return 0.11 * Math.pow((z - 0.08) / 0.64, 1.35);
+  }
+  return 0.11 * Math.pow(Math.max(0, 1 - (z - 0.72) / 0.28), 1.25);
+}
 
 export default function PerspectiveGridBg() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -63,69 +80,44 @@ export default function PerspectiveGridBg() {
     let height = 0;
     let rafId = 0;
     let lastDrawTime = 0;
-    let simTime = 0;
+    let simTime = 3.2;
 
-    let horizonGlowGrad: CanvasGradient | null = null;
-    let horizonBandGrad: CanvasGradient | null = null;
-    let radialSlateGrad: CanvasGradient | null = null;
-    let radialCyanGrad: CanvasGradient | null = null;
-    let horizSlateGrad: CanvasGradient | null = null;
-    let horizCyanGrad: CanvasGradient | null = null;
+    let domeGrad: CanvasGradient | null = null;
+    let radialGrad: CanvasGradient | null = null;
+    let horizMaskGrad: CanvasGradient | null = null;
 
     const buildGradients = () => {
       if (width <= 0 || height <= 0) return;
       const horizonY = height * HORIZON_RATIO;
 
-      const glowRadius = Math.max(width * 0.52, 260);
-      const glow = ctx.createRadialGradient(
+      const domeRadius = Math.max(width * 0.56, height * 0.58);
+      const dome = ctx.createRadialGradient(
         width * 0.5,
-        horizonY,
+        height * 0.24,
         0,
         width * 0.5,
-        horizonY,
-        glowRadius
+        height * 0.24,
+        domeRadius
       );
-      glow.addColorStop(0, "rgba(34, 211, 238, 0.08)");
-      glow.addColorStop(0.45, "rgba(14, 116, 144, 0.03)");
-      glow.addColorStop(1, "rgba(6, 8, 10, 0)");
-      horizonGlowGrad = glow;
+      dome.addColorStop(0, "rgba(148, 163, 184, 0.045)");
+      dome.addColorStop(0.38, "rgba(34, 211, 238, 0.025)");
+      dome.addColorStop(1, "rgba(6, 8, 10, 0)");
+      domeGrad = dome;
 
-      const band = ctx.createLinearGradient(0, horizonY - 46, 0, horizonY + 52);
-      band.addColorStop(0, "rgba(6, 8, 10, 0)");
-      band.addColorStop(0.48, "rgba(6, 8, 10, 0.62)");
-      band.addColorStop(0.52, "rgba(34, 211, 238, 0.045)");
-      band.addColorStop(1, "rgba(6, 8, 10, 0)");
-      horizonBandGrad = band;
+      const rad = ctx.createLinearGradient(0, horizonY, 0, height);
+      rad.addColorStop(0, "rgba(165, 195, 215, 0)");
+      rad.addColorStop(0.18, "rgba(165, 195, 215, 0.015)");
+      rad.addColorStop(0.62, "rgba(165, 195, 215, 0.11)");
+      rad.addColorStop(0.88, "rgba(165, 195, 215, 0.08)");
+      rad.addColorStop(1, "rgba(165, 195, 215, 0)");
+      radialGrad = rad;
 
-      const radSlate = ctx.createLinearGradient(0, horizonY, 0, height);
-      radSlate.addColorStop(0, "rgba(148, 163, 184, 0)");
-      radSlate.addColorStop(0.14, "rgba(148, 163, 184, 0.08)");
-      radSlate.addColorStop(0.65, "rgba(148, 163, 184, 0.14)");
-      radSlate.addColorStop(1, "rgba(148, 163, 184, 0.04)");
-      radialSlateGrad = radSlate;
-
-      const radCyan = ctx.createLinearGradient(0, horizonY, 0, height);
-      radCyan.addColorStop(0, "rgba(34, 211, 238, 0)");
-      radCyan.addColorStop(0.14, "rgba(34, 211, 238, 0.07)");
-      radCyan.addColorStop(0.65, "rgba(34, 211, 238, 0.12)");
-      radCyan.addColorStop(1, "rgba(34, 211, 238, 0.03)");
-      radialCyanGrad = radCyan;
-
-      const hSlate = ctx.createLinearGradient(0, 0, width, 0);
-      hSlate.addColorStop(0, "rgba(148, 163, 184, 0)");
-      hSlate.addColorStop(0.18, "rgba(148, 163, 184, 0.14)");
-      hSlate.addColorStop(0.5, "rgba(148, 163, 184, 0.16)");
-      hSlate.addColorStop(0.82, "rgba(148, 163, 184, 0.14)");
-      hSlate.addColorStop(1, "rgba(148, 163, 184, 0)");
-      horizSlateGrad = hSlate;
-
-      const hCyan = ctx.createLinearGradient(0, 0, width, 0);
-      hCyan.addColorStop(0, "rgba(34, 211, 238, 0)");
-      hCyan.addColorStop(0.22, "rgba(34, 211, 238, 0.09)");
-      hCyan.addColorStop(0.5, "rgba(34, 211, 238, 0.13)");
-      hCyan.addColorStop(0.78, "rgba(34, 211, 238, 0.09)");
-      hCyan.addColorStop(1, "rgba(34, 211, 238, 0)");
-      horizCyanGrad = hCyan;
+      const hMask = ctx.createLinearGradient(0, 0, width, 0);
+      hMask.addColorStop(0, "rgba(165, 195, 215, 0)");
+      hMask.addColorStop(0.14, "rgba(165, 195, 215, 1)");
+      hMask.addColorStop(0.86, "rgba(165, 195, 215, 1)");
+      hMask.addColorStop(1, "rgba(165, 195, 215, 0)");
+      horizMaskGrad = hMask;
     };
 
     const syncSize = () => {
@@ -148,46 +140,36 @@ export default function PerspectiveGridBg() {
       const floorHeight = height - horizonY;
       const centerX = width * 0.5;
 
-      // 1. Upper Layer: Subtle Starfield (0% -> ~48%)
+      // Layer 1: Soft Atmospheric Dome behind upper Hero
+      if (domeGrad) {
+        ctx.fillStyle = domeGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // Layer 2: Micro Starfield (0% -> ~48% height, zero horizon buildup)
       const starCount = isMobile ? MOBILE_STARS : TOTAL_STARS;
       for (let i = 0; i < starCount; i += 1) {
         const star = STARS[i];
         const driftedNy = fract(star.ny - t * star.driftSpeed);
         const x = star.nx * width;
-        const y = driftedNy * horizonY * 0.96;
+        const y = driftedNy * horizonY * 0.92;
 
         const horizonFade =
-          driftedNy > 0.78 ? Math.max(0, 1 - (driftedNy - 0.78) / 0.22) : 1;
+          driftedNy > 0.72 ? Math.max(0, 1 - (driftedNy - 0.72) / 0.28) : 1;
         const twinkle =
-          0.62 + 0.38 * Math.sin(t * star.twinkleSpeed + star.twinklePhase);
+          0.6 + 0.4 * Math.sin(t * star.twinkleSpeed + star.twinklePhase);
         const alpha = star.baseAlpha * twinkle * horizonFade;
         if (alpha <= 0.01) continue;
 
         ctx.fillStyle = star.isCyan
-          ? `rgba(34, 211, 238, ${alpha.toFixed(3)})`
+          ? `rgba(165, 243, 252, ${alpha.toFixed(3)})`
           : `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, star.radius, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 2. Horizon Atmospheric Mist & Soft Blending Band
-      if (horizonGlowGrad) {
-        ctx.save();
-        ctx.translate(centerX, horizonY);
-        ctx.scale(1, 0.36);
-        ctx.translate(-centerX, -horizonY);
-        ctx.fillStyle = horizonGlowGrad;
-        ctx.fillRect(0, horizonY - height, width, height * 2);
-        ctx.restore();
-      }
-
-      if (horizonBandGrad) {
-        ctx.fillStyle = horizonBandGrad;
-        ctx.fillRect(0, horizonY - 46, width, 98);
-      }
-
-      // 3. Lower Layer: Moving 3D Perspective Floor Grid (48% -> 100%)
+      // Layer 3: Meditative 3D Perspective Floor Grid (no explicit horizon line)
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, horizonY, width, floorHeight);
@@ -196,46 +178,33 @@ export default function PerspectiveGridBg() {
       ctx.lineWidth = 1;
       const radialCount = isMobile ? MOBILE_RADIALS : DESKTOP_RADIALS;
 
-      for (let i = 0; i < radialCount; i += 1) {
-        const u = radialCount > 1 ? (i / (radialCount - 1)) * 2 - 1 : 0;
-        const bottomX = centerX + u * width * 1.45;
-        const edgeAtten = Math.max(
-          0.18,
-          1 - Math.pow(Math.abs(u), 1.8) * 0.65
-        );
-        const isCenterAccent = Math.abs(u) < 0.34;
+      if (radialGrad) {
+        ctx.strokeStyle = radialGrad;
+        for (let i = 0; i < radialCount; i += 1) {
+          const u = radialCount > 1 ? (i / (radialCount - 1)) * 2 - 1 : 0;
+          const bottomX = centerX + u * width * 1.48;
+          const edgeAtten = Math.max(
+            0.16,
+            1 - Math.pow(Math.abs(u), 1.9) * 0.65
+          );
 
-        ctx.globalAlpha = edgeAtten;
-        ctx.strokeStyle =
-          isCenterAccent && radialCyanGrad
-            ? radialCyanGrad
-            : radialSlateGrad || "rgba(148, 163, 184, 0.12)";
-        ctx.beginPath();
-        ctx.moveTo(centerX, horizonY);
-        ctx.lineTo(bottomX, height);
-        ctx.stroke();
+          ctx.globalAlpha = edgeAtten;
+          ctx.beginPath();
+          ctx.moveTo(centerX, horizonY);
+          ctx.lineTo(bottomX, height);
+          ctx.stroke();
+        }
       }
 
-      const scrollOffset = fract(t * 0.45);
-      for (let i = 0; i < HORIZONTAL_LINES; i += 1) {
-        const z = (i + scrollOffset) / HORIZONTAL_LINES;
-        const y = horizonY + Math.pow(z, 2.2) * floorHeight;
-        const horizonFade = Math.pow(z, 1.35);
-        const bottomFade = z > 0.9 ? (1 - z) / 0.1 : 1;
-        const alpha = Math.max(0, Math.min(1, horizonFade * bottomFade));
-        if (alpha <= 0.01) continue;
+      if (horizMaskGrad) {
+        ctx.strokeStyle = horizMaskGrad;
+        for (let i = 0; i < HORIZONTAL_LINES; i += 1) {
+          const z = fract(i / HORIZONTAL_LINES + t * Z_SPEED);
+          const rowAlpha = computeRowOpacity(z);
+          if (rowAlpha <= 0.002) continue;
 
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle =
-          horizSlateGrad || "rgba(148, 163, 184, 0.14)";
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-
-        if (horizCyanGrad) {
-          ctx.globalAlpha = alpha * 0.72;
-          ctx.strokeStyle = horizCyanGrad;
+          const y = horizonY + Math.pow(z, 2.35) * floorHeight;
+          ctx.globalAlpha = rowAlpha;
           ctx.beginPath();
           ctx.moveTo(0, y);
           ctx.lineTo(width, y);
@@ -275,7 +244,7 @@ export default function PerspectiveGridBg() {
     const startOrStop = () => {
       if (reducedMotion) {
         stopLoop();
-        drawFrame(0.35);
+        drawFrame(3.2);
         return;
       }
       if (isInView && isTabVisible && !rafId) {
@@ -287,13 +256,13 @@ export default function PerspectiveGridBg() {
     };
 
     syncSize();
-    drawFrame(reducedMotion ? 0.35 : simTime);
+    drawFrame(3.2);
 
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => {
             syncSize();
-            drawFrame(reducedMotion ? 0.35 : simTime);
+            drawFrame(reducedMotion ? 3.2 : simTime);
           })
         : null;
     resizeObserver?.observe(container);
@@ -339,7 +308,10 @@ export default function PerspectiveGridBg() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06080a]/55 via-transparent to-[#06080a]/85" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-[14%] bg-gradient-to-r from-[#06080a] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-[14%] bg-gradient-to-l from-[#06080a] to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#06080a]/70 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#06080a] via-[#06080a]/75 to-transparent" />
     </div>
   );
 }
