@@ -14,10 +14,7 @@ import TechStackSection from "@/components/TechStackSection";
 import ContactModal from "@/components/ContactModal";
 import Magnetic from "@/components/Magnetic";
 import ScrollStatement from "@/components/ScrollStatement";
-import {
-  INTRO_REVEAL_EVENT,
-  INTRO_SESSION_KEY,
-} from "@/components/IntroLoader";
+import { INTRO_REVEAL_EVENT } from "@/components/IntroLoader";
 import type { PortfolioData } from "@/lib/portfolioData";
 import { isSafeHttpUrl } from "@/utils/urlValidation";
 
@@ -58,14 +55,6 @@ export default function HomeClient({
       return;
     }
 
-    try {
-      if (sessionStorage.getItem(INTRO_SESSION_KEY) === "1") {
-        return;
-      }
-    } catch {
-      return;
-    }
-
     if (window.__cuklisIntroStatus !== "showing") {
       return;
     }
@@ -77,7 +66,7 @@ export default function HomeClient({
     };
 
     window.addEventListener(INTRO_REVEAL_EVENT, reveal, { once: true });
-    const failsafeTimer = window.setTimeout(reveal, 2600);
+    const failsafeTimer = window.setTimeout(reveal, 3400);
 
     return () => {
       window.removeEventListener(INTRO_REVEAL_EVENT, reveal);
@@ -138,9 +127,9 @@ export default function HomeClient({
 
   const heroEntranceClass =
     heroStage === "waiting"
-      ? "opacity-0 translate-y-4"
+      ? "opacity-0 translate-y-[14px]"
       : heroStage === "revealed"
-      ? "opacity-100 translate-y-0 transition-[transform,opacity] duration-[580ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+      ? "opacity-100 translate-y-0 transition-[transform,opacity] duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
       : "opacity-100 translate-y-0";
 
   const heroDelay = (ms: number) =>

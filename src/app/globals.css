@@ -130,6 +130,16 @@ dialog.cert-dialog::backdrop {
   }
 }
 
+.intro-loader-root {
+  --intro-frame-half: 44px;
+}
+
+@media (min-width: 640px) {
+  .intro-loader-root {
+    --intro-frame-half: 56px;
+  }
+}
+
 @keyframes intro-guide-x {
   from {
     transform: scaleX(0);
@@ -163,15 +173,15 @@ dialog.cert-dialog::backdrop {
   }
 }
 
-@keyframes intro-sweep {
+@keyframes intro-edge-sweep {
   0% {
     transform: translate3d(-100%, 0, 0);
     opacity: 0;
   }
-  25% {
+  20% {
     opacity: 1;
   }
-  75% {
+  80% {
     opacity: 1;
   }
   100% {
@@ -183,7 +193,7 @@ dialog.cert-dialog::backdrop {
 @keyframes intro-clip-reveal {
   from {
     clip-path: inset(0 100% 0 0);
-    opacity: 0.92;
+    opacity: 0.94;
   }
   to {
     clip-path: inset(0 0 0 0);
@@ -196,7 +206,7 @@ dialog.cert-dialog::backdrop {
     transform: translate3d(-100%, 0, 0);
     opacity: 1;
   }
-  88% {
+  92% {
     transform: translate3d(0%, 0, 0);
     opacity: 1;
   }
@@ -211,20 +221,29 @@ dialog.cert-dialog::backdrop {
     transform: translate3d(-100%, 0, 0);
     opacity: 0;
   }
-  6% {
+  5% {
     transform: translate3d(-100%, 0, 0);
     opacity: 1;
   }
-  72% {
+  64% {
     transform: translate3d(0%, 0, 0);
     opacity: 1;
   }
-  86% {
+  82% {
     transform: translate3d(0%, 0, 0);
-    opacity: 0.2;
+    opacity: 0.25;
   }
   100% {
     transform: translate3d(0%, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-hint-in {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
 }
@@ -238,48 +257,57 @@ dialog.cert-dialog::backdrop {
 }
 
 .intro-guide-x {
-  animation: intro-guide-x 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: intro-guide-x 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .intro-guide-y {
-  animation: intro-guide-y 460ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  animation: intro-guide-y 560ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
 
 .intro-logo {
-  animation: intro-logo-in 400ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+  animation: intro-logo-in 460ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
 
-.intro-sweep {
-  animation: intro-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+.intro-edge-sweep {
+  animation: intro-edge-sweep 760ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
 }
 
 .intro-reveal-1 {
-  animation: intro-clip-reveal 340ms cubic-bezier(0.25, 1, 0.5, 1) 100ms both;
-}
-
-.intro-reveal-2 {
-  animation: intro-clip-reveal 240ms cubic-bezier(0.25, 1, 0.5, 1) 380ms both;
+  animation: intro-clip-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .intro-cursor-1 {
-  animation: intro-cursor-sweep-1 380ms cubic-bezier(0.25, 1, 0.5, 1) 100ms both;
+  animation: intro-cursor-sweep-1 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-reveal-2 {
+  animation: intro-clip-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) 570ms both;
 }
 
 .intro-cursor-2 {
-  animation: intro-cursor-sweep-2 320ms cubic-bezier(0.25, 1, 0.5, 1) 380ms both;
+  animation: intro-cursor-sweep-2 550ms cubic-bezier(0.22, 1, 0.36, 1) 570ms both;
+}
+
+.intro-hint {
+  animation: intro-hint-in 400ms ease-out 350ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .intro-loader-root {
+    display: none !important;
+  }
+
   .marquee-track-rtl,
   .marquee-track-ltr,
   .intro-guide-x,
   .intro-guide-y,
   .intro-logo,
-  .intro-sweep,
+  .intro-edge-sweep,
   .intro-reveal-1,
   .intro-reveal-2,
   .intro-cursor-1,
-  .intro-cursor-2 {
+  .intro-cursor-2,
+  .intro-hint {
     animation: none;
     clip-path: none;
   }
