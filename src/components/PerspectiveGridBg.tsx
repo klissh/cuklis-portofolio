@@ -20,7 +20,7 @@ interface StarSpec {
   armLength: number;
 }
 
-interface ActiveMeteor {
+interface ActiveComet {
   startTime: number;
   duration: number;
   startX: number;
@@ -28,7 +28,12 @@ interface ActiveMeteor {
   endX: number;
   endY: number;
   tailLen: number;
+  lineWidth: number;
+  isBright: boolean;
+  headRadius: number;
 }
+
+const BASE_RADIANT_ANGLE = 0.44; // ~25 deg upper-left to lower-right
 
 const GRID_COLS = 13;
 const GRID_ROWS = 8;
@@ -159,8 +164,8 @@ export default function PerspectiveGridBg() {
     let rafId = 0;
     let lastDrawTime = 0;
     let simTime = 3.2;
-    let nextMeteorTime = simTime + 4.8;
-    let activeMeteor: ActiveMeteor | null = null;
+    let nextCometTime = simTime + 0.75;
+    const activeComets: ActiveComet[] = [];
 
     let domeGrad: CanvasGradient | null = null;
     let radialGrad: CanvasGradient | null = null;
@@ -211,26 +216,38 @@ export default function PerspectiveGridBg() {
       buildGradients();
     };
 
-    const spawnMeteor = (t: number) => {
-      const leftToRight = Math.random() >= 0.5;
-      const startX = leftToRight
-        ? width * (0.1 + Math.random() * 0.42)
-        : width * (0.48 + Math.random() * 0.42);
-      const startY = height * (0.06 + Math.random() * 0.18);
-      const travelX = (leftToRight ? 1 : -1) * (160 + Math.random() * 120);
-      const travelY = 55 + Math.random() * 65;
-      const endY = Math.min(height * 0.34, startY + travelY);
+    const spawnComet = (t: number, isMobile: boolean) => {
+      const isBright = Math.random() < 0.35;
+      const angle = BASE_RADIANT_ANGLE + (Math.random() - 0.5) * 0.21;
+      const travel = isBright
+        ? 280 + Math.random() * 100
+        : 200 + Math.random() * 80;
+      const startX = width * (0.05 + Math.random() * 0.75);
+      const startY = height * (0.02 + Math.random() * 0.34);
 
-      activeMeteor = {
+      activeComets.push({
         startTime: t,
-        duration: 0.65 + Math.random() * 0.2,
+        duration: isBright
+          ? 0.85 + Math.random() * 0.4
+          : 0.75 + Math.random() * 0.3,
         startX,
         startY,
-        endX: startX + travelX,
-        endY,
-        tailLen: 75 + Math.random() * 40,
-      };
-      nextMeteorTime = t + 5.5 + Math.random() * 3.0;
+        endX: startX + Math.cos(angle) * travel,
+        endY: startY + Math.sin(angle) * travel,
+        tailLen: isBright
+          ? 120 + Math.random() * 55
+          : 70 + Math.random() * 40,
+        lineWidth: isBright
+          ? 1.5 + Math.random() * 0.3
+          : 1.0 + Math.random() * 0.2,
+        isBright,
+        headRadius: isBright ? 1.6 + Math.random() * 0.4 : 1.0,
+      });
+
+      const interval = isMobile
+        ? 2.2 + Math.random() * 1.6
+        : 1.3 + Math.random() * 1.5;
+      nextCometTime = t + interval;
     };
 
     const drawFrame = (t: number) => {
@@ -309,56 +326,120 @@ export default function PerspectiveGridBg() {
         ctx.fill();
       }
 
-      // Layer C: Rare Subtle Cyan Micro-Meteor (upper sky only, off on reduced motion)
+      // Layer C: Cohesive Multi-Comet Shower (0 comets on reduced motion)
       if (!reducedMotion) {
-        if (!activeMeteor && t >= nextMeteorTime) {
-          spawnMeteor(t);
+        const maxComets = isMobile ? 2 : 3;
+        if (activeComets.length < maxComets && t >= nextCometTime) {
+          spawnComet(t, isMobile);
         }
 
-        if (activeMeteor) {
-          const progress =
-            (t - activeMeteor.startTime) / activeMeteor.duration;
+        for (let i = activeComets.length - 1; i >= 0; i -= 1) {
+          const comet = activeComets[i];
+          const progress = (t - comet.startTime) / comet.duration;
           if (progress >= 1) {
-            activeMeteor = null;
-          } else if (progress >= 0) {
-            const hx =
-              activeMeteor.startX +
-              (activeMeteor.endX - activeMeteor.startX) * progress;
-            const hy =
-              activeMeteor.startY +
-              (activeMeteor.endY - activeMeteor.startY) * progress;
-
-            const dx = activeMeteor.endX - activeMeteor.startX;
-            const dy = activeMeteor.endY - activeMeteor.startY;
-            const dist = Math.hypot(dx, dy) || 1;
-            const ux = dx / dist;
-            const uy = dy / dist;
-
-            const tx = hx - ux * activeMeteor.tailLen;
-            const ty = hy - uy * activeMeteor.tailLen;
-            const env = Math.sin(progress * Math.PI);
-
-            const meteorGrad = ctx.createLinearGradient(hx, hy, tx, ty);
-            meteorGrad.addColorStop(
-              0,
-              `rgba(255, 255, 255, ${(0.85 * env).toFixed(3)})`
-            );
-            meteorGrad.addColorStop(
-              0.35,
-              `rgba(34, 211, 238, ${(0.45 * env).toFixed(3)})`
-            );
-            meteorGrad.addColorStop(1, "rgba(34, 211, 238, 0)");
-
-            ctx.save();
-            ctx.strokeStyle = meteorGrad;
-            ctx.lineWidth = 1.2;
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.moveTo(hx, hy);
-            ctx.lineTo(tx, ty);
-            ctx.stroke();
-            ctx.restore();
+            activeComets.splice(i, 1);
+            continue;
           }
+          if (progress < 0) continue;
+
+          const hx =
+            comet.startX + (comet.endX - comet.startX) * progress;
+          const hy =
+            comet.startY + (comet.endY - comet.startY) * progress;
+
+          const dx = comet.endX - comet.startX;
+          const dy = comet.endY - comet.startY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist;
+          const uy = dy / dist;
+
+          const tx = hx - ux * comet.tailLen;
+          const ty = hy - uy * comet.tailLen;
+
+          let env = 1;
+          if (progress < 0.15) {
+            env = progress / 0.15;
+          } else if (progress > 0.75) {
+            env = (1 - progress) / 0.25;
+          }
+
+          const safeZoneAtten =
+            hy > horizonY * 0.85
+              ? Math.max(
+                  0.22,
+                  1 - (hy - horizonY * 0.85) / (horizonY * 0.35)
+                )
+              : 1;
+          const alpha = Math.max(0, Math.min(1, env * safeZoneAtten));
+          if (alpha <= 0.01) continue;
+
+          const tailGrad = ctx.createLinearGradient(hx, hy, tx, ty);
+          if (comet.isBright) {
+            tailGrad.addColorStop(
+              0,
+              `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+            );
+            tailGrad.addColorStop(
+              0.28,
+              `rgba(34, 211, 238, ${(0.55 * alpha).toFixed(3)})`
+            );
+            tailGrad.addColorStop(
+              0.62,
+              `rgba(56, 189, 248, ${(0.18 * alpha).toFixed(3)})`
+            );
+            tailGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+          } else {
+            tailGrad.addColorStop(
+              0,
+              `rgba(240, 249, 255, ${(0.78 * alpha).toFixed(3)})`
+            );
+            tailGrad.addColorStop(
+              0.38,
+              `rgba(34, 211, 238, ${(0.38 * alpha).toFixed(3)})`
+            );
+            tailGrad.addColorStop(1, "rgba(34, 211, 238, 0)");
+          }
+
+          ctx.save();
+          ctx.strokeStyle = tailGrad;
+          ctx.lineWidth = comet.lineWidth;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          if (comet.isBright) {
+            const haloRadius = comet.headRadius * 4.5;
+            const headGlow = ctx.createRadialGradient(
+              hx,
+              hy,
+              0,
+              hx,
+              hy,
+              haloRadius
+            );
+            headGlow.addColorStop(
+              0,
+              `rgba(255, 255, 255, ${(0.45 * alpha).toFixed(3)})`
+            );
+            headGlow.addColorStop(
+              0.4,
+              `rgba(34, 211, 238, ${(0.22 * alpha).toFixed(3)})`
+            );
+            headGlow.addColorStop(1, "rgba(34, 211, 238, 0)");
+            ctx.fillStyle = headGlow;
+            ctx.beginPath();
+            ctx.arc(hx, hy, haloRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(255, 255, 255, ${(0.95 * alpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(hx, hy, comet.headRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
         }
       }
 
@@ -437,7 +518,7 @@ export default function PerspectiveGridBg() {
     const startOrStop = () => {
       if (reducedMotion) {
         stopLoop();
-        activeMeteor = null;
+        activeComets.length = 0;
         drawFrame(3.2);
         return;
       }

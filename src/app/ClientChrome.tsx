@@ -164,72 +164,89 @@ function PublicChrome({
       </a>
 
       {/* Floating Header */}
-      <header className="sticky top-0 z-50 w-full px-4 md:px-8 pt-4 pb-2">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-50 w-full flex justify-center px-4 pt-4 sm:pt-5 pb-2">
+        <nav
+          aria-label="Primary navigation"
+          className={`hidden lg:inline-flex items-center gap-1 xl:gap-1.5 backdrop-blur-md border rounded-full px-3 py-1.5 transition-[background-color,border-color,box-shadow] duration-200 ${
+            isScrolled
+              ? 'bg-[#06080a]/85 border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
+              : 'bg-black/70 border-white/10 shadow-lg shadow-black/40'
+          }`}
+        >
           <Link
             href="/#home"
-            aria-label="Back to home"
-            className="shrink-0 rounded-xl p-1 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            aria-label="Muhammad Muhibuddin Mukhlish Home"
+            className="inline-flex shrink-0 items-center justify-center rounded-full p-1 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <Image
               src="/logo/cuklis-logo-putih.png"
-              alt="Muhammad Muhibuddin Mukhlish Logo"
-              width={44}
-              height={44}
+              alt=""
+              width={30}
+              height={30}
               priority
-              className="w-10 h-10 md:w-11 md:h-11 object-contain"
+              className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
             />
           </Link>
 
-          <nav
-            aria-label="Primary navigation"
-            className={`hidden lg:flex items-center gap-1 xl:gap-1.5 backdrop-blur-md border rounded-full px-3 py-2 transition-[background-color,border-color,box-shadow] duration-200 ${
-              isScrolled
-                ? 'bg-[#06080a]/85 border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
-                : 'bg-black/70 border-white/10 shadow-lg shadow-black/40'
-            }`}
-          >
-            {navItems.map((item) => {
-              const isActive = pathname === '/' && activeSection === item.id;
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`relative whitespace-nowrap px-3.5 xl:px-4 py-1.5 min-h-[40px] flex items-center rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-                    isActive
-                      ? 'text-cyan-300'
-                      : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-active-pill"
-                      aria-hidden="true"
-                      transition={
-                        shouldReduceMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 380, damping: 32 }
-                      }
-                      className="absolute inset-0 rounded-full bg-cyan-400/15 border border-cyan-400/30"
-                    />
-                  )}
-                  <span className="relative z-10">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-white/15" />
 
-          {/* Spacer on desktop to balance logo width, hamburger button on mobile */}
-          <div className="hidden lg:block w-11 shrink-0" aria-hidden="true" />
+          {navItems.map((item) => {
+            const isActive = pathname === '/' && activeSection === item.id;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative whitespace-nowrap px-3.5 xl:px-4 py-1.5 min-h-[40px] flex items-center rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                  isActive
+                    ? 'text-cyan-300'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    aria-hidden="true"
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 380, damping: 32 }
+                    }
+                    className="absolute inset-0 rounded-full bg-cyan-400/15 border border-cyan-400/30"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Mobile & Tablet Unified Glass Pill */}
+        <div
+          className={`lg:hidden flex w-full max-w-2xl items-center justify-between rounded-full border backdrop-blur-md px-4 py-1.5 transition-[background-color,border-color,box-shadow] duration-200 ${
+            isScrolled
+              ? 'bg-[#06080a]/85 border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
+              : 'bg-black/70 border-white/10 shadow-lg shadow-black/40'
+          }`}
+        >
+          <Link
+            href="/#home"
+            aria-label="Muhammad Muhibuddin Mukhlish Home"
+            className="inline-flex shrink-0 items-center justify-center rounded-full p-1 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <Image
+              src="/logo/cuklis-logo-putih.png"
+              alt=""
+              width={30}
+              height={30}
+              priority
+              className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
+            />
+          </Link>
 
           <button
             type="button"
-            className={`lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full backdrop-blur-md border text-zinc-100 hover:border-cyan-400/40 transition-[background-color,border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-              isScrolled
-                ? 'bg-[#06080a]/85 border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
-                : 'bg-black/70 border-white/10'
-            }`}
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-zinc-100 hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
@@ -259,7 +276,7 @@ function PublicChrome({
       {/* Mobile Drawer */}
       <div
         id="mobile-nav-drawer"
-        className={`lg:hidden fixed inset-x-0 top-[76px] z-40 bg-[#06080a]/95 backdrop-blur-md border-b border-white/10 transition-[opacity,transform,visibility] duration-200 ${
+        className={`lg:hidden fixed inset-x-0 top-[78px] z-40 bg-[#06080a]/95 backdrop-blur-md border-b border-white/10 transition-[opacity,transform,visibility] duration-200 ${
           mobileMenuOpen
             ? 'visible opacity-100 translate-y-0 pointer-events-auto'
             : 'invisible opacity-0 -translate-y-2 pointer-events-none'
