@@ -8,6 +8,7 @@ import type { SpringOptions } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useSpring } from "framer-motion";
+import PixelBorderGlow from "@/components/PixelBorderGlow";
 
 interface TiltedCardProps {
 	imageSrc: string;
@@ -25,6 +26,7 @@ interface TiltedCardProps {
 	overlayContent?: React.ReactNode;
 	displayOverlayContent?: boolean;
 	priority?: boolean;
+	showPixelBorder?: boolean;
 }
 
 const springValues: SpringOptions = {
@@ -49,6 +51,7 @@ export default function TiltedCard({
 	overlayContent = null,
 	displayOverlayContent = false,
 	priority = false,
+	showPixelBorder = false,
 }: TiltedCardProps) {
 	const ref = useRef<HTMLElement>(null);
 	const x = useMotionValue(0);
@@ -64,6 +67,7 @@ export default function TiltedCard({
 	});
 
 	const [lastY, setLastY] = useState(0);
+	const [isHovered, setIsHovered] = useState(false);
 	const finePointerRef = useRef(false);
 
 	useEffect(() => {
@@ -104,11 +108,13 @@ export default function TiltedCard({
 
 	function handleMouseEnter() {
 		if (!finePointerRef.current) return;
+		setIsHovered(true);
 		scale.set(scaleOnHover);
 		opacity.set(1);
 	}
 
 	function handleMouseLeave() {
+		setIsHovered(false);
 		opacity.set(0);
 		scale.set(1);
 		rotateX.set(0);
@@ -141,7 +147,15 @@ export default function TiltedCard({
 			)}
 
 			<motion.div
-				className="relative w-full h-full [transform-style:preserve-3d]"
+				className={`relative w-full h-full [transform-style:preserve-3d] ${
+					showPixelBorder
+						? `rounded-[18px] ring-1 ring-cyan-400/25 transition-shadow duration-300 ${
+								isHovered
+									? "shadow-[0_0_32px_rgba(34,211,238,0.24)]"
+									: "shadow-[0_0_22px_rgba(34,211,238,0.12)]"
+						  }`
+						: ""
+				}`}
 				style={{
 					...(className
 						? {}
@@ -160,8 +174,14 @@ export default function TiltedCard({
 					fill
 					sizes="(max-width: 640px) 280px, (max-width: 1024px) 320px, 380px"
 					priority={priority}
-					className="object-cover rounded-[15px] [transform:translateZ(0)]"
+					className={`object-cover [transform:translateZ(0)] ${
+						showPixelBorder ? "rounded-[18px]" : "rounded-[15px]"
+					}`}
 				/>
+
+				{showPixelBorder && (
+					<PixelBorderGlow isHovered={isHovered} borderRadius={18} />
+				)}
 
 				{displayOverlayContent && overlayContent && (
 					<motion.div className="absolute top-0 left-0 z-[2] will-change-transform [transform:translateZ(30px)]">

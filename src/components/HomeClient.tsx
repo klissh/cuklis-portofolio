@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 
 import BlurText from "@/blocks/TextAnimations/BlurText/BlurText";
 import TiltedCard from "@/blocks/Components/TiltedCard/TiltedCard";
-import AmbientWave from "@/components/AmbientWave";
+import PerspectiveGridBg from "@/components/PerspectiveGridBg";
 import TrueFocus from "@/components/TrueFocus";
 import ExperienceTimeline from "@/components/ExperienceTimeline";
 import ProjectCard from "@/components/ProjectCard";
@@ -157,7 +157,7 @@ export default function HomeClient({
           id="home"
           className="relative w-full min-h-[calc(100svh-5rem)] flex flex-col justify-between items-center text-center gap-6 pt-8 pb-6 scroll-mt-24 overflow-x-clip"
         >
-          <AmbientWave />
+          <PerspectiveGridBg />
 
           <div
             aria-hidden="true"
@@ -315,9 +315,10 @@ export default function HomeClient({
                   showTooltip={false}
                   displayOverlayContent={false}
                   priority
+                  showPixelBorder
                 />
               ) : (
-                <div className="flex items-center justify-center rounded-[15px] border border-white/15 bg-white/[0.03] text-zinc-400 w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[380px] aspect-[4/5]">
+                <div className="flex items-center justify-center rounded-[18px] border border-white/15 bg-white/[0.03] text-zinc-400 w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[380px] aspect-[4/5]">
                   {profile?.name || "Portfolio"}
                 </div>
               )}
