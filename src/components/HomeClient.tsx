@@ -77,7 +77,7 @@ export default function HomeClient({
     };
 
     window.addEventListener(INTRO_REVEAL_EVENT, reveal, { once: true });
-    const failsafeTimer = window.setTimeout(reveal, 2200);
+    const failsafeTimer = window.setTimeout(reveal, 2600);
 
     return () => {
       window.removeEventListener(INTRO_REVEAL_EVENT, reveal);

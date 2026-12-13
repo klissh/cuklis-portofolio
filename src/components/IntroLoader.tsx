@@ -19,16 +19,19 @@ declare global {
   }
 }
 
-const BLADE_INDICES = [0, 1, 2, 3, 4, 5, 6] as const;
-const HOLD_MS = 1050;
-const EXIT_COMPLETE_MS = 670;
+const STAGE_2_MS = 850;
+const EXIT_START_MS = 1550;
+const EXIT_DURATION_MS = 470;
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function IntroLoader() {
-  const [phase, setPhase] = useState<"idle" | "showing" | "exiting">("idle");
-  const holdTimerRef = useRef<number>(0);
+  const [stage, setStage] = useState<
+    "idle" | "blueprint" | "typewriter" | "exiting"
+  >("idle");
+  const stage2TimerRef = useRef<number>(0);
+  const exitTimerRef = useRef<number>(0);
   const doneTimerRef = useRef<number>(0);
   const exitingRef = useRef(false);
 
@@ -36,12 +39,13 @@ export default function IntroLoader() {
     if (exitingRef.current) return;
     exitingRef.current = true;
 
-    window.clearTimeout(holdTimerRef.current);
+    window.clearTimeout(stage2TimerRef.current);
+    window.clearTimeout(exitTimerRef.current);
     window.clearTimeout(doneTimerRef.current);
 
     window.__cuklisIntroStatus = "revealing";
     window.dispatchEvent(new CustomEvent(INTRO_REVEAL_EVENT));
-    setPhase("exiting");
+    setStage("exiting");
 
     doneTimerRef.current = window.setTimeout(() => {
       try {
@@ -50,8 +54,8 @@ export default function IntroLoader() {
         // Ignore storage access errors in private browsing modes
       }
       window.__cuklisIntroStatus = "done";
-      setPhase("idle");
-    }, EXIT_COMPLETE_MS);
+      setStage("idle");
+    }, EXIT_DURATION_MS);
   }, []);
 
   useIsomorphicLayoutEffect(() => {
@@ -74,21 +78,26 @@ export default function IntroLoader() {
 
     exitingRef.current = false;
     window.__cuklisIntroStatus = "showing";
-    setPhase("showing");
+    setStage("blueprint");
 
-    holdTimerRef.current = window.setTimeout(() => {
+    stage2TimerRef.current = window.setTimeout(() => {
+      setStage("typewriter");
+    }, STAGE_2_MS);
+
+    exitTimerRef.current = window.setTimeout(() => {
       triggerExit();
-    }, HOLD_MS);
+    }, EXIT_START_MS);
 
     return () => {
-      window.clearTimeout(holdTimerRef.current);
+      window.clearTimeout(stage2TimerRef.current);
+      window.clearTimeout(exitTimerRef.current);
       window.clearTimeout(doneTimerRef.current);
       exitingRef.current = false;
     };
   }, [triggerExit]);
 
   useEffect(() => {
-    if (phase === "idle") return;
+    if (stage === "idle") return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -98,69 +107,87 @@ export default function IntroLoader() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [phase, triggerExit]);
+  }, [stage, triggerExit]);
 
-  if (phase === "idle") return null;
+  if (stage === "idle") return null;
+
+  const isTypewriterPhase = stage === "typewriter" || stage === "exiting";
 
   return (
     <div
       role="presentation"
       aria-hidden="true"
       onClick={triggerExit}
-      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden ${
-        phase === "exiting" ? "pointer-events-none" : "cursor-pointer"
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#06080a] transition-[transform,opacity] duration-[450ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform ${
+        stage === "exiting"
+          ? "-translate-y-full opacity-0 pointer-events-none"
+          : "translate-y-0 opacity-100 cursor-pointer"
       }`}
     >
-      <div className="absolute inset-0 grid grid-cols-7 pointer-events-none">
-        {BLADE_INDICES.map((index) => {
-          const delayMs = phase === "exiting" ? Math.abs(index - 3) * 45 : 0;
-          return (
-            <div
-              key={index}
-              className="h-full w-full border-r border-white/[0.04] last:border-r-0 border-b border-cyan-400/45 will-change-transform"
-              style={{
-                background:
-                  index % 2 === 0
-                    ? "linear-gradient(180deg, #06080a 0%, #090d12 94%, rgba(34, 211, 238, 0.14) 100%)"
-                    : "linear-gradient(180deg, #070a0e 0%, #090d12 94%, rgba(34, 211, 238, 0.18) 100%)",
-                transform:
-                  phase === "exiting"
-                    ? "translate3d(0, -100%, 0)"
-                    : "translate3d(0, 0, 0)",
-                transitionProperty: "transform",
-                transitionDuration: "520ms",
-                transitionTimingFunction: "cubic-bezier(0.76, 0, 0.24, 1)",
-                transitionDelay: `${delayMs}ms`,
-              }}
-            />
-          );
-        })}
-      </div>
+      <div className="relative flex min-h-[140px] w-full max-w-xl flex-col items-center justify-center px-6 text-center">
+        {/* Act 1: Technical Blueprint Stage */}
+        <div
+          className={`absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-150 ease-out will-change-transform ${
+            isTypewriterPhase
+              ? "opacity-0 scale-95 pointer-events-none"
+              : "opacity-100 scale-100"
+          }`}
+        >
+          <div className="relative flex h-16 w-16 items-center justify-center overflow-visible">
+            <span className="intro-guide-x pointer-events-none absolute -left-16 -right-16 top-0 border-t border-dashed border-white/15 origin-center" />
+            <span className="intro-guide-x pointer-events-none absolute -left-16 -right-16 bottom-0 border-b border-dashed border-white/15 origin-center" />
+            <span className="intro-guide-y pointer-events-none absolute -bottom-12 -top-12 left-0 border-l border-dashed border-white/15 origin-center" />
+            <span className="intro-guide-y pointer-events-none absolute -bottom-12 -top-12 right-0 border-r border-dashed border-white/15 origin-center" />
 
-      <div
-        className={`relative z-10 flex flex-col items-center gap-4 px-6 text-center transition-[transform,opacity] duration-[220ms] ease-out will-change-transform ${
-          phase === "exiting"
-            ? "-translate-y-3 opacity-0"
-            : "translate-y-0 opacity-100"
-        }`}
-      >
-        <Image
-          src="/logo/cuklis-logo-putih.png"
-          alt=""
-          width={72}
-          height={72}
-          priority
-          className="intro-logo h-16 w-16 sm:h-[72px] sm:w-[72px] object-contain"
-        />
-        <div className="h-[2px] w-44 sm:w-52 overflow-hidden rounded-full bg-white/10">
-          <span className="intro-beam block h-full w-full origin-left bg-gradient-to-r from-cyan-500 via-cyan-300 to-cyan-400 will-change-transform" />
+            <span className="pointer-events-none absolute -left-2 -top-2 font-mono text-[10px] leading-none text-cyan-400/80">
+              ×
+            </span>
+            <span className="pointer-events-none absolute -bottom-2 -right-2 font-mono text-[10px] leading-none text-cyan-400/80">
+              ×
+            </span>
+            <span className="pointer-events-none absolute -right-14 top-1/2 -translate-y-1/2 font-mono text-[10px] tracking-wider text-cyan-400/80">
+              64 px
+            </span>
+
+            <Image
+              src="/logo/cuklis-logo-putih.png"
+              alt=""
+              width={64}
+              height={64}
+              priority
+              className="intro-logo h-16 w-16 object-contain"
+            />
+
+            <span className="intro-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent will-change-transform" />
+          </div>
         </div>
-        <p className="intro-text font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-zinc-300">
-          MUHAMMAD MUHIBUDDIN MUKHLISH
-        </p>
-        <p className="intro-text font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.34em] text-cyan-400/75">
-          PORTFOLIO · 2026
-        </p>
+
+        {/* Hairline Divider & Act 2: Kinetic Typography + Cyan Block Cursor */}
+        <div
+          className={`mb-4 h-px w-44 sm:w-64 bg-white/15 transition-[opacity,transform] duration-200 will-change-transform ${
+            isTypewriterPhase
+              ? "opacity-100 scale-x-100"
+              : "opacity-0 scale-x-50"
+          }`}
+        />
+
+        {isTypewriterPhase && (
+          <div className="flex flex-col items-center gap-2">
+            <div className="relative inline-block max-w-full">
+              <span className="intro-reveal-1 block text-lg sm:text-2xl font-extrabold tracking-tight text-white">
+                Muhammad Muhibuddin Mukhlish
+              </span>
+              <span className="intro-cursor-1 pointer-events-none absolute inset-y-[10%] left-0 w-full border-r-[3px] border-cyan-400 will-change-transform" />
+            </div>
+
+            <div className="relative inline-block max-w-full">
+              <span className="intro-reveal-2 block font-mono text-xs sm:text-sm tracking-[0.16em] uppercase text-zinc-400">
+                Software · AI/ML · Full-Stack
+              </span>
+              <span className="intro-cursor-2 pointer-events-none absolute inset-y-[12%] left-0 w-full border-r-[3px] border-cyan-400 will-change-transform" />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
