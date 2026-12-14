@@ -40,7 +40,25 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
 
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [isOpen, setIsOpen] = useState(false);
+    const [mediaLayout, setMediaLayout] = useState<{
+      orientation: "landscape" | "portrait";
+      isTallLandscape: boolean;
+    }>({ orientation: "landscape", isTallLandscape: false });
     const spotlight = usePointerSpotlight<HTMLElement>();
+
+    const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+      const { naturalWidth, naturalHeight } = e.currentTarget;
+      if (!naturalWidth || !naturalHeight) return;
+      if (naturalHeight > naturalWidth * 1.05) {
+        setMediaLayout({ orientation: "portrait", isTallLandscape: false });
+      } else {
+        const ratio = naturalWidth / naturalHeight;
+        setMediaLayout({
+          orientation: "landscape",
+          isTallLandscape: ratio < 1.52,
+        });
+      }
+    };
 
     const openDialog = () => {
       if (!dialogRef.current) return;
@@ -72,25 +90,85 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
             </span>
           </div>
 
-          {/* Clickable Thumbnail */}
-          <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+          {/* Adaptive Framed Showcase Stage */}
+          <div className="project-stage-dots relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.06]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(34,211,238,0.09),transparent_72%)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0b0f14]/50 to-transparent"
+            />
+
             {hasImage ? (
               <button
                 type="button"
                 onClick={openDialog}
                 aria-label={`Open case study for ${project.title}`}
-                className="group/thumb relative block h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400"
+                className="group/thumb relative z-10 flex h-full w-full items-center justify-center p-3 sm:p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400"
               >
-                <Image
-                  src={project.image}
-                  alt={project.title}
-                  fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover opacity-100 group-hover/thumb:scale-105 transition-transform duration-300"
-                />
+                {mediaLayout.orientation === "portrait" ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.18)_0%,rgba(34,211,238,0.04)_50%,transparent_72%)]"
+                    />
+                    <div className="relative flex h-full max-w-full flex-col overflow-hidden rounded-[16px] border-2 border-white/20 bg-[#0c1118] p-[3px] shadow-[0_16px_36px_-6px_rgba(0,0,0,0.9)] transition-[transform,border-color] duration-300 ease-out motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.02] group-hover:border-cyan-400/40 will-change-transform">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-2.5 shrink-0 items-center justify-center"
+                      >
+                        <span className="h-[3px] w-7 rounded-full bg-white/20" />
+                      </div>
+                      <div className="min-h-0 flex-1 overflow-hidden rounded-[12px] bg-[#06080a]">
+                        <Image
+                          src={project.image}
+                          alt={project.title}
+                          width={1200}
+                          height={800}
+                          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
+                          onLoad={handleImageLoad}
+                          className="block h-full w-auto max-w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div
+                    className={`relative flex max-h-full max-w-full flex-col overflow-hidden rounded-lg border border-white/15 bg-[#0c1118] ring-1 ring-white/[0.04] shadow-[0_14px_32px_-8px_rgba(0,0,0,0.85)] transition-[transform,border-color] duration-300 ease-out motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.02] group-hover:border-cyan-400/40 will-change-transform ${
+                      mediaLayout.isTallLandscape ? "h-full w-auto" : "w-full"
+                    }`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="flex h-3.5 shrink-0 items-center gap-1 border-b border-white/[0.06] bg-white/[0.04] px-2"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                    </div>
+                    <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#070b10]">
+                      <Image
+                        src={project.image}
+                        alt={project.title}
+                        width={1200}
+                        height={800}
+                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
+                        onLoad={handleImageLoad}
+                        className={
+                          mediaLayout.isTallLandscape
+                            ? "block h-full w-auto max-w-full object-contain"
+                            : "block h-auto w-full max-h-full object-contain"
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-2.5 right-2.5 rounded-full border border-white/20 bg-[#06080a]/85 px-3 py-1 text-[11px] font-mono text-zinc-100 opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity"
+                  className="absolute bottom-2.5 right-2.5 z-20 rounded-full border border-white/20 bg-[#06080a]/85 px-3 py-1 text-[11px] font-mono text-zinc-100 opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity"
                 >
                   Case Study
                 </span>
@@ -99,7 +177,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
               <button
                 type="button"
                 onClick={openDialog}
-                className="flex h-full w-full items-center justify-center text-xs text-zinc-500 hover:text-zinc-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400"
+                className="relative z-10 flex h-full w-full items-center justify-center text-xs text-zinc-500 hover:text-zinc-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400"
               >
                 Open Case Study
               </button>
@@ -225,14 +303,55 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(
           {isOpen && (
             <div className="p-5 sm:p-7 space-y-6">
               {hasImage && (
-                <div className="relative h-[40vh] sm:h-[52vh] w-full overflow-hidden rounded-xl border border-white/10 bg-[#06080a]">
-                  <Image
-                    src={project.image}
-                    alt={`${project.title} preview`}
-                    fill
-                    sizes="90vw"
-                    className="object-contain"
+                <div className="project-stage-dots relative flex max-h-[55vh] w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 p-4 sm:p-5">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_0%,rgba(34,211,238,0.09),transparent_72%)]"
                   />
+
+                  {mediaLayout.orientation === "portrait" ? (
+                    <div className="relative z-10 flex max-h-[calc(55vh-2.5rem)] max-w-full flex-col overflow-hidden rounded-[18px] border-2 border-white/20 bg-[#0c1118] p-[4px] shadow-[0_20px_44px_-8px_rgba(0,0,0,0.92)]">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-3 shrink-0 items-center justify-center"
+                      >
+                        <span className="h-[3px] w-8 rounded-full bg-white/20" />
+                      </div>
+                      <div className="min-h-0 flex-1 overflow-hidden rounded-[14px] bg-[#06080a]">
+                        <Image
+                          src={project.image}
+                          alt={`${project.title} preview`}
+                          width={1400}
+                          height={900}
+                          sizes="(max-width: 768px) 92vw, 820px"
+                          onLoad={handleImageLoad}
+                          className="block max-h-[calc(55vh-4.5rem)] h-auto w-auto max-w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="relative z-10 flex max-h-[calc(55vh-2.5rem)] max-w-full flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0c1118] ring-1 ring-white/[0.04] shadow-[0_20px_44px_-8px_rgba(0,0,0,0.9)]">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-4 shrink-0 items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.04] px-2.5"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                      </div>
+                      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#070b10]">
+                        <Image
+                          src={project.image}
+                          alt={`${project.title} preview`}
+                          width={1400}
+                          height={900}
+                          sizes="(max-width: 768px) 92vw, 820px"
+                          onLoad={handleImageLoad}
+                          className="block max-h-[calc(55vh-4.5rem)] h-auto w-auto max-w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
