@@ -331,7 +331,7 @@ export default function ProjectsTab({ notify }: ProjectsTabProps) {
                         <img
                           src={p.image}
                           alt={p.title || "Project"}
-                          className="w-14 h-10 object-contain bg-slate-950/90 p-1 rounded-lg border border-slate-200 mx-auto"
+                          className="w-14 h-10 object-contain object-center bg-slate-950/90 p-1 rounded-lg border border-slate-200 mx-auto"
                         />
                       )}
                     </td>
