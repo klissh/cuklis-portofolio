@@ -331,7 +331,7 @@ export default function ProjectsTab({ notify }: ProjectsTabProps) {
                         <img
                           src={p.image}
                           alt={p.title || "Project"}
-                          className="w-14 h-10 object-cover rounded-lg border border-slate-200 mx-auto bg-slate-100"
+                          className="w-14 h-10 object-contain bg-slate-950/90 p-1 rounded-lg border border-slate-200 mx-auto"
                         />
                       )}
                     </td>
@@ -500,7 +500,8 @@ export default function ProjectsTab({ notify }: ProjectsTabProps) {
                   file={projectImageFile}
                   currentUrl={projectForm.image}
                   alt="Project cover preview"
-                  fit="cover"
+                  fit="contain"
+                  stage="dark"
                   onClearFile={() => setProjectImageFile(null)}
                 />
               </div>

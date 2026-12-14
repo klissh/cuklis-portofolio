@@ -7,6 +7,7 @@ interface ImageUploadPreviewProps {
   currentUrl?: string | null;
   alt: string;
   fit?: "cover" | "contain";
+  stage?: "light" | "dark";
   onClearFile?: () => void;
 }
 
@@ -22,6 +23,7 @@ export default function ImageUploadPreview({
   currentUrl,
   alt,
   fit = "cover",
+  stage = "light",
   onClearFile,
 }: ImageUploadPreviewProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -45,7 +47,9 @@ export default function ImageUploadPreview({
   const isNewFile = Boolean(file && objectUrl);
   const frameClass =
     fit === "contain"
-      ? "h-20 w-36 bg-white p-2 object-contain"
+      ? stage === "dark"
+        ? "h-24 w-36 bg-slate-950/90 p-1 object-contain"
+        : "h-20 w-36 bg-white p-2 object-contain"
       : "h-24 w-36 bg-slate-100 object-cover";
 
   return (
