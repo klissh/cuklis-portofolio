@@ -1,39 +1,23 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+let publicClient: SupabaseClient | null = null;
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+/**
+ * Mengembalikan klien Supabase publik dengan lazy initialization untuk
+ * operasi baca (`SELECT`) agar `next build` tidak gagal saat env kosong.
+ */
+export function getSupabasePublicClient(): SupabaseClient {
+  if (publicClient) return publicClient;
 
-// Fungsi upload file ke Supabase Storage dan dapatkan public URL
-export async function uploadImage(file: File, bucket: string) {
-  try {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}.${fileExt}`;
-    
-    const { error } = await supabase.storage.from(bucket).upload(fileName, file);
-    if (error) throw new Error(error.message);
-    
-    const { data: publicUrl } = supabase.storage.from(bucket).getPublicUrl(fileName);
-    return publicUrl.publicUrl;
-  } catch (error) {
-    console.error('Upload error:', error);
-    throw error;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error(
+      'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY environment variable.'
+    );
   }
-}
 
-// Fungsi untuk mendapatkan public URL dari file yang sudah ada
-export function getPublicUrl(bucket: string, fileName: string) {
-  const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
-  return data.publicUrl;
-}
-
-// Fungsi untuk mendapatkan semua file dalam bucket
-export async function listFiles(bucket: string) {
-  const { data, error } = await supabase.storage.from(bucket).list();
-  if (error) {
-    console.error(`Error listing files in ${bucket}:`, error);
-    return [];
-  }
-  return data || [];
+  publicClient = createClient(supabaseUrl, supabaseAnonKey);
+  return publicClient;
 }
